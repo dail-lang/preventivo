@@ -929,6 +929,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.click('#agenda-banner');
     await page.waitForTimeout(300);
     await page.click('[data-open="incorso"]').catch(() => {});
+    check('agenda: un cantiere in corso si apre sulla parte «Cantiere»', (await page.getAttribute('.seg [data-seg="cant"]', 'aria-selected').catch(() => '')) === 'true');
     await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('#brand').click()).catch(() => {});
     await page.waitForTimeout(500);
@@ -1013,6 +1014,79 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('tanti: scrivendo nella ricerca il resto della pagina non si ridisegna', await page.evaluate(() => window.__summary === document.querySelector('.summary')));
     check('tanti: il cursore resta nella ricerca', await page.evaluate(() => document.activeElement && document.activeElement.id === 'q'));
     check('tanti: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2ze. Revisione del rifacimento: selettore opaco e a posto, «⋯» sulla riga, testo grande, menu, finestre trascinate
+  {
+    const s = seedBase();
+    const ap = JSON.parse(JSON.stringify(fx.appartamento)); ap.stato = 'accettato'; ap.cliente = { nome: 'Condominio Via Garibaldi 14 Rimini' };
+    s.preventivi = [ap];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    await page.click(`[data-open="${ap.id}"]`);
+    await page.waitForTimeout(300);
+    const top = await page.$eval('.ed-top [data-act="menu"]', e => Math.round(e.getBoundingClientRect().top)).catch(() => 999);
+    const h1 = await page.$eval('.ed-top h1', e => Math.round(e.getBoundingClientRect().top)).catch(() => 0);
+    check('rifacimento: con un nome lungo «⋯» resta sulla riga del titolo', Math.abs(top - h1) < 30, top + ' / ' + h1);
+    await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(200);
+    const fondo = await page.$eval('.seg-w', e => getComputedStyle(e).backgroundColor).catch(() => '');
+    check('rifacimento: dietro il selettore il contenuto non si vede (fondo pieno)', /^rgb\(/.test(fondo), fondo);
+    await page.click('.seg [data-seg="cant"]'); await page.waitForTimeout(300);
+    const posto = await page.evaluate(() => { const s = document.querySelector('.seg-w').getBoundingClientRect(); const c = document.querySelector('#seg-cant').getBoundingClientRect(); return Math.round(c.top - s.bottom); });
+    check('rifacimento: passando a «Cantiere» si parte dall\'inizio della parte', posto >= -2 && posto <= 30, String(posto));
+    // menu: Escape riporta il cursore sul pulsante; il tocco fuori chiude senza premere quello che c'è sotto
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.click('.seg [data-seg="prev"]');
+    await page.click('.ed-top [data-act="menu"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    check('rifacimento: Escape chiude il menu e torna su «⋯»', await page.evaluate(() => document.activeElement && document.activeElement.dataset.act === 'menu' && document.querySelector('.menu').hidden));
+    await page.click('.ed-top [data-act="menu"]');
+    const box = await page.$eval('#f-num', e => { const r = e.getBoundingClientRect(); return { x: r.x + 20, y: r.y + r.height / 2 }; });
+    await page.mouse.click(box.x, box.y); await page.waitForTimeout(150);
+    check('rifacimento: tocco fuori dal menu lo chiude senza attivare il campo sotto', await page.evaluate(() => document.querySelector('.menu').hidden && document.activeElement.id !== 'f-num'));
+    // campi: mai sotto 16px (niente zoom dell'iPhone)
+    const piccoli = await page.$$eval('#main input, #main select, #main textarea', a => a.filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => (e.dataset.v || e.id || e.className) + ':' + getComputedStyle(e).fontSize));
+    check('rifacimento: nessun campo sotto 16px', piccoli.length === 0, piccoli.slice(0, 5).join(', '));
+    // finestra trascinata: con dati scritti non si chiude da sola
+    await page.click('.ed-top [data-act="back"]'); await page.waitForTimeout(400);
+    await page.click('#bottomnav [data-view="clienti"]'); await page.click('.head [data-act="cNew"]').catch(() => {});
+    await page.waitForSelector('#cf').catch(() => {});
+    await page.fill('#cf-n', 'Bianchi Paolo').catch(() => {});
+    const trascina = () => page.evaluate(() => {
+      const g = document.querySelector('.sheet .grabber'); const r = g.getBoundingClientRect(); const x = r.x + r.width / 2;
+      const T = y => new Touch({ identifier: 1, target: g, clientX: x, clientY: y });
+      g.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [T(r.y)], changedTouches: [T(r.y)] }));
+      g.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [T(r.y + 160)], changedTouches: [T(r.y + 160)] }));
+      g.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [T(r.y + 160)] }));
+    });
+    await trascina().catch(e => console.log('touch', e.message)); await page.waitForTimeout(300);
+    check('rifacimento: trascinando giù un modulo compilato non si perde (resta aperto)', await page.isVisible('#cf').catch(() => false) && (await page.inputValue('#cf-n').catch(() => '')) === 'Bianchi Paolo');
+    await page.click('#modal [data-close="no"]').catch(() => {}); await page.waitForTimeout(200);
+    await page.click('.head [data-act="cNew"]').catch(() => {}); await page.waitForSelector('#cf').catch(() => {});
+    await trascina().catch(() => {}); await page.waitForTimeout(300);
+    check('rifacimento: trascinando giù un modulo vuoto si chiude', !(await page.isVisible('#cf').catch(() => true)));
+    check('rifacimento: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2zf. Testo grande (200%): barre e righe restano nello schermo
+  {
+    const s = seedBase();
+    const ap = JSON.parse(JSON.stringify(fx.appartamento)); ap.sezioni[0].voci[0].costo = '11';
+    s.preventivi = [ap];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13', s);
+    page.setDefaultTimeout(5000);
+    await page.addStyleTag({ content: 'html { font-size: 34px !important; }' });
+    await page.waitForSelector('[data-open]');
+    const nav = await page.$$eval('#bottomnav button', a => a.filter(b => b.scrollWidth > b.clientWidth + 1).length);
+    check('testo grande: le scritte della barra in basso non escono', nav === 0, String(nav));
+    const riga = await page.$eval('#rows .row .who b', e => Math.round(e.getBoundingClientRect().width)).catch(() => 0);
+    check('testo grande: il nome del cliente nell\'elenco si legge', riga > 120, String(riga));
+    await page.click(`[data-open="${ap.id}"]`); await page.waitForTimeout(500);
+    const tb = await page.evaluate(() => { const t = document.querySelector('.totbar'); const b = t.querySelector('[data-act="preview"]').getBoundingClientRect(); const m = parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom); return { fuori: t.scrollWidth > t.clientWidth + 1, pdf: b.right <= innerWidth && b.left >= 0, h: Math.round(t.getBoundingClientRect().height), pad: Math.round(m) }; });
+    check('testo grande: la barra del totale resta nello schermo con il PDF', !tb.fuori && tb.pdf, JSON.stringify(tb));
+    check('testo grande: l\'ultimo pezzo della pagina non finisce sotto la barra del totale', tb.pad >= tb.h, JSON.stringify(tb));
+    check('testo grande: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 

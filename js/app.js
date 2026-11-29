@@ -67,11 +67,16 @@ const IC = {
 };
 
 /** Menu «⋯» con le azioni meno frequenti; quelle distruttive in rosso, per ultime. */
-const menuHtml = voci => `<div class="menu-w"><button class="icon-btn menu-b" type="button" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Altre azioni">${IC.more}</button>
-  <div class="menu" role="menu" hidden>${voci.map(([act, testo, rosso], i) => `${rosso && i ? '<hr>' : ''}<button type="button" role="menuitem" class="${rosso ? 'danger' : ''}" data-act="${act}">${testo}</button>`).join('')}</div></div>`;
-function chiudiMenu() { $$('.menu').forEach(m => { if (!m.hidden) { m.hidden = true; const b = m.parentElement.querySelector('[data-act="menu"]'); if (b) b.setAttribute('aria-expanded', 'false'); } }); }
-document.addEventListener('click', e => { if (!e.target.closest('.menu-w')) chiudiMenu(); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiMenu(); });
+const menuHtml = voci => `<div class="menu-w"><button class="icon-btn menu-b" type="button" data-act="menu" aria-expanded="false" aria-label="Altre azioni">${IC.more}</button>
+  <div class="menu" hidden>${voci.map(([act, testo, rosso], i) => `${rosso && i ? '<hr>' : ''}<button type="button" class="${rosso ? 'danger' : ''}" data-act="${act}">${testo}</button>`).join('')}</div></div>`;
+const menuAperto = () => $$('.menu').some(m => !m.hidden);
+function chiudiMenu(fuoco) { $$('.menu').forEach(m => { if (!m.hidden) { m.hidden = true; const b = m.parentElement.querySelector('[data-act="menu"]'); if (b) { b.setAttribute('aria-expanded', 'false'); if (fuoco) b.focus(); } } }); }
+// un tocco fuori chiude il menu e basta: non deve premere o selezionare ciò che c'è sotto
+let ingoiaClic = false;
+document.addEventListener('pointerdown', e => { if (menuAperto() && !e.target.closest('.menu-w')) { e.preventDefault(); chiudiMenu(); ingoiaClic = true; } }, true);
+document.addEventListener('click', e => { if (ingoiaClic) { ingoiaClic = false; if (!e.target.closest('.menu-w')) { e.preventDefault(); e.stopPropagation(); } return; } if (!e.target.closest('.menu-w')) chiudiMenu(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuAperto()) chiudiMenu(true); });
+document.addEventListener('focusout', e => { const w = e.target.closest && e.target.closest('.menu-w'); if (w && e.relatedTarget && !w.contains(e.relatedTarget)) chiudiMenu(); });
 const gearBtn = () => `<button class="icon-btn gear" type="button" data-view="impostazioni" aria-label="Impostazioni">${IC.gear}</button>`;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
@@ -275,6 +280,7 @@ function renderSync() {
   const el = $('#sync'); if (!el) return;
   const { online, pending } = S.sync;
   el.hidden = online && !pending;
+  document.body.classList.toggle('sync-on', !el.hidden);
   el.classList.toggle('pend', online && pending);
   el.textContent = !online ? 'Offline' : 'Invio in corso…';
   el.title = !online ? 'Senza rete: le modifiche restano sul dispositivo e vengono inviate appena torna la connessione.' : '';
@@ -382,7 +388,7 @@ function righeHtml({ all, dups, richiamo, incassare, oggi }) {
   const quanti = S.righe || 60;
   const altri = rows.length - quanti;
   return rows.slice(0, quanti).map(p => rowHtml(p, dups.has(p.id), richiamo.has(p.id) ? oggi : null)).join('')
-    + (altri > 0 ? `<button class="piu-righe" type="button" data-act="piuRighe">Mostra altri ${Math.min(altri, 60)} <small>(${altri} in tutto)</small></button>` : '');
+    + (altri > 0 ? `<button class="piu-righe" type="button" data-act="piuRighe">Mostra altri ${Math.min(altri, 60)} <small>(ne restano ${altri})</small></button>` : '');
 }
 function rowHtml(p, dup, oggi, dentro) {
   const [sk, sl] = rowState(p);
@@ -487,19 +493,21 @@ function dupNote(p) {
   return `<div class="note bad" id="dupnote"><span>Il numero ${esc(numStr(p))} è già usato da un altro preventivo.</span><button class="btn" type="button" data-act="renumber">Assegna nuovo numero</button></div>`;
 }
 function segHtml() {
-  return `<div class="seg" role="tablist" aria-label="Parte del preventivo">${[['prev', 'Preventivo'], ['cant', 'Cantiere']].map(([k, l]) => `<button type="button" role="tab" data-act="seg" data-seg="${k}" aria-selected="${S.seg === k}">${l}</button>`).join('')}</div>`;
+  return `<div class="seg-w"><div class="seg" role="tablist" aria-label="Parte del preventivo">${[['prev', 'Preventivo'], ['cant', 'Cantiere']].map(([k, l]) => `<button type="button" role="tab" data-act="seg" data-seg="${k}" aria-selected="${S.seg === k}">${l}</button>`).join('')}</div></div>`;
 }
 function mostraSeg(k) {
   S.seg = k === 'cant' ? 'cant' : 'prev';
   const a1 = $('#seg-prev'), a2 = $('#seg-cant'); if (!a1 || !a2) return;
   a1.hidden = S.seg !== 'prev'; a2.hidden = S.seg !== 'cant';
   $$('.seg [data-seg]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.seg === S.seg)));
-  const s = $('.seg'); if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start' });
+  // se si era già scesi oltre l'inizio, si torna all'inizio della parte scelta (sotto il selettore)
+  const w = $('.seg-w'), parte = S.seg === 'cant' ? a2 : a1;
+  if (w && parte) { const y = parte.getBoundingClientRect().top + window.scrollY - w.offsetHeight; if (window.scrollY > y) window.scrollTo(0, Math.max(0, y)); }
   $$('#main textarea').forEach(autoGrow);
 }
 function renderEditor() {
   const p = S.current;
-  if (S.segDi !== p.id) { S.seg = 'prev'; S.segDi = p.id; }
+  if (S.segDi !== p.id) { S.seg = S.indietro === 'agenda' ? 'cant' : 'prev'; S.segDi = p.id; }
   seguiFoto(p.esempio ? null : p.id);
   const sez = p.sezioni;
   main.innerHTML = `
@@ -623,6 +631,8 @@ function renderEditor() {
     <div class="t big"><span>Totale</span><b id="t-tot">—</b></div>
     <button class="btn primary" type="button" data-act="preview" aria-label="Anteprima e PDF">${IC.doc}<span class="pdf-l">PDF</span></button>
   </div></div>`;
+  const tb = $('#totbar .totbar');
+  if (tb && window.ResizeObserver) { if (renderEditor.ro) renderEditor.ro.disconnect(); renderEditor.ro = new ResizeObserver(() => document.body.style.setProperty('--tot-h', tb.offsetHeight + 'px')); renderEditor.ro.observe(tb); }
   refreshDatalist();
   $$('#main textarea[data-v], #main textarea[data-xv], #main textarea[data-ag]').forEach(autoGrow);
   updateTotals();
@@ -1048,12 +1058,16 @@ function openModal(html, onClose) {
 /** Telefono: trascinando in giù la maniglia o la testata il foglio si chiude (come su iPhone); la ✕ resta. */
 function trascinaPerChiudere(sh) {
   let y0 = null, dy = 0;
+  sh.addEventListener('input', () => { sh.dataset.modificato = '1'; });
+  const annulla = () => { y0 = null; dy = 0; sh.style.transition = ''; sh.style.transform = ''; };
+  sh.addEventListener('touchcancel', annulla);
   const zona = e => e.target.closest('.grabber, .sheet-h') && !e.target.closest('button, input, select, textarea');
   sh.addEventListener('touchstart', e => { if (!zona(e) || e.touches.length !== 1) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
   sh.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
   sh.addEventListener('touchend', () => {
     if (y0 === null) return; y0 = null; sh.style.transition = '';
-    if (dy > 90) closeModal(false); else sh.style.transform = '';
+    if (dy > 90 && sh.dataset.modificato) { sh.style.transform = ''; toast('Hai scritto qualcosa: per chiudere senza salvare tocca «Annulla» o la ✕'); return; }
+    if (dy > 90) { sh.style.transform = 'translateY(100%)'; setTimeout(() => closeModal(false), 180); } else sh.style.transform = '';
   });
 }
 function closeModal(val, fromBack) {
@@ -1171,7 +1185,7 @@ function renderRilievo() {
       <button class="btn ghost" type="button" data-act="back" aria-label="Torna alle misure">${IC.back}<span class="back-label">Misure</span></button>
       <div class="ttl"><span class="eyebrow">Rilievo</span><h1 id="rl-h1">${esc(r.nome || 'Nuovo rilievo')}</h1></div>
       <span class="savestate" id="saveState" aria-live="polite"></span>
-      <div class="ed-actions">${menuHtml([['mDel', 'Elimina rilievo', true]])}</div>
+      <div class="ed-actions"><button class="btn danger" type="button" data-act="mDel">Elimina</button></div>
     </div>
     <section class="card">
       <div class="grid two">
