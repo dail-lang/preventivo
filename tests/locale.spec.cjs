@@ -1,6 +1,7 @@
 // Prove della modalità «solo su questo telefono» (nessuna configurazione Firebase): dati nel dispositivo.
 // Uso: node tests/locale.spec.cjs   (da nazifoski-app/)
 const { chromium, devices } = require('playwright');
+const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -45,7 +46,7 @@ function serve() {
   await page.waitForTimeout(300);
 
   // importa il listino dal file
-  await page.locator('[data-view="impostazioni"]:visible').first().click();
+  await apriImpostazioni(page);
   check('impostazioni: niente «Persone autorizzate» né «Esci»', !(await page.isVisible('text=Persone autorizzate')) && !(await page.isVisible('[data-act="logout"]')));
   const dati = { formato: 'nazifoski-dati', preventivi: [], clienti: [], listino: [{ id: 'l01', categoria: 'Tinteggiatura', desc: 'Tinteggiatura due mani', um: 'mq', prezzo: 8 }], azienda: { ragione: 'Impresa Edile Nazifoski', firma: true } };
   await page.setInputFiles('#imp-file', { name: 'nazifoski-dati.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(dati)) });
@@ -58,7 +59,7 @@ function serve() {
   check('dopo la riapertura il totale è giusto (20 × 16 + IVA 10%)', (await page.textContent('.row .amt').catch(() => '')).includes('€ 352,00'));
   await page.click('#bottomnav [data-view="listino"]');
   check('dopo la riapertura il listino importato c\'è', await page.isVisible('text=Tinteggiatura due mani'));
-  await page.locator('[data-view="impostazioni"]:visible').first().click();
+  await apriImpostazioni(page);
   check('le impostazioni importate restano (firme)', await page.isChecked('#s-firma'));
 
   // copia di sicurezza

@@ -77,7 +77,7 @@ document.addEventListener('pointerdown', e => { if (menuAperto() && !e.target.cl
 document.addEventListener('click', e => { if (ingoiaClic) { ingoiaClic = false; if (!e.target.closest('.menu-w')) { e.preventDefault(); e.stopPropagation(); } return; } if (!e.target.closest('.menu-w')) chiudiMenu(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuAperto()) chiudiMenu(true); });
 document.addEventListener('focusout', e => { const w = e.target.closest && e.target.closest('.menu-w'); if (w && e.relatedTarget && !w.contains(e.relatedTarget)) chiudiMenu(); });
-const gearBtn = () => `<button class="icon-btn gear" type="button" data-view="impostazioni" aria-label="Impostazioni">${IC.gear}</button>`;
+const gearBtn = () => `<button class="btn gear" type="button" data-view="impostazioni">${IC.gear}<span>Impostazioni</span></button>`;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3000);
@@ -1127,7 +1127,7 @@ function risultatiHtml(a, per) {
 }
 function renderMisure() {
   main.innerHTML = `
-    <div class="head"><div class="head-t"><span class="eyebrow">Rilievi in cantiere</span><h1>Misure</h1></div>${gearBtn()}
+    <div class="head"><div class="head-t"><span class="eyebrow">Rilievi in cantiere</span><h1>Misure</h1></div>
       <button class="btn primary" type="button" data-act="mNew">${IC.plus} Nuovo rilievo</button></div>
     <div class="toolbar"><input class="in search" id="mq" type="search" enterkeyhint="search" placeholder="Cerca per nome o stanza" value="${esc(S.mq)}" aria-label="Cerca rilievo"></div>
     <div class="tbl" id="mrows"></div>`;
@@ -1527,7 +1527,7 @@ function renderAgenda() {
   const titolo = `Settimana dal ${mese(lun, lun.slice(5, 7) !== dom.slice(5, 7))} al ${mese(dom, true)}`;
   const vuoto = t => `<p class="help" style="margin:0;color:var(--stone)">${t}</p>`;
   main.innerHTML = `
-    <div class="head"><div class="head-t"><span class="eyebrow">Agenda dei cantieri</span><h1 class="ag-h1">${titolo}</h1></div>${gearBtn()}</div>
+    <div class="head"><div class="head-t"><span class="eyebrow">Agenda dei cantieri</span><h1 class="ag-h1">${titolo}</h1></div></div>
     <div class="ag-nav"><button class="btn" type="button" data-act="agPrec" aria-label="Settimana prima">‹ Prima</button><button class="btn" type="button" data-act="agOggi">Oggi</button><button class="btn" type="button" data-act="agSucc" aria-label="Settimana dopo">Dopo ›</button></div>
     ${indietro.length ? `<section class="card ag-card ag-ind" id="ag-indietro"><h2>Da fare, rimaste indietro</h2>${indietro.map(notaHtml).join('')}</section>` : ''}
     <section class="card ag-card"><h2>Cantieri in corso</h2>${w.corso.length ? w.corso.map(c => cantiereHtml(c, oggi)).join('') : vuoto('Nessun cantiere in questa settimana.')}</section>
@@ -1782,7 +1782,7 @@ async function openPreview(versione, { variante } = {}) {
 /* ---------- Listino ---------- */
 function renderListino() {
   main.innerHTML = `
-    <div class="head"><div class="head-t"><span class="eyebrow">Voci pronte da riusare</span><h1>Listino</h1></div>${gearBtn()}
+    <div class="head"><div class="head-t"><span class="eyebrow">Voci pronte da riusare</span><h1>Listino</h1></div>
       <div class="head-actions"><button class="btn" type="button" data-act="lRimini">Prezzi medi Rimini</button><button class="btn primary" type="button" data-act="lNew">${IC.plus} Nuova voce</button></div></div>
     <div class="toolbar"><input class="in search" id="lq" type="search" enterkeyhint="search" placeholder="Cerca lavorazione o categoria" value="${esc(S.lq)}" aria-label="Cerca nel listino"></div>
     <div class="tbl" id="lrows"></div>`;
@@ -1847,7 +1847,7 @@ async function caricaListinoRimini() {
 /* ---------- Clienti ---------- */
 function renderClienti() {
   main.innerHTML = `
-    <div class="head"><div class="head-t"><span class="eyebrow">Rubrica</span><h1>Clienti</h1></div>${gearBtn()}
+    <div class="head"><div class="head-t"><span class="eyebrow">Rubrica</span><h1>Clienti</h1></div>
       <button class="btn primary" type="button" data-act="cNew">${IC.plus} Nuovo cliente</button></div>
     <div class="toolbar"><input class="in search" id="cq" type="search" enterkeyhint="search" placeholder="Cerca cliente" value="${esc(S.cq)}" aria-label="Cerca cliente"></div>
     <div class="tbl" id="crows"></div>`;

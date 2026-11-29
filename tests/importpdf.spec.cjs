@@ -1,6 +1,7 @@
 // Prova dell'importazione dei preventivi vecchi da PDF, dentro l'app (modalità «solo su questo telefono»).
 // Uso: node tests/importpdf.spec.cjs   (da nazifoski-app/; prima: node tests/genera-pdf-prova.cjs)
 const { chromium, devices } = require('playwright');
+const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -28,7 +29,7 @@ function serve() {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${srv.address().port}/`);
   await page.waitForSelector('[data-act="new"]', { timeout: 10000 });
-  await page.locator('[data-view="impostazioni"]:visible').first().click();
+  await apriImpostazioni(page);
   check('impostazioni: c\'è «Importa preventivi da PDF»', await page.isVisible('text=Importa preventivi da PDF'));
   const files = ['bagno-a-corpo', 'appartamento', 'facciata-iva22', 'conti-sbagliati', 'scansione'].map(n => path.join(PROVE, n + '.pdf'));
   await page.setInputFiles('#pdf-file', files).catch(e => errors.push(e.message));

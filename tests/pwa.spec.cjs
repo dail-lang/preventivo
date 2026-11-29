@@ -2,6 +2,7 @@
 // Uso: node tests/pwa.spec.cjs   (da nazifoski-app/). Usa un piccolo server locale (il service worker vuole http://localhost).
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
 const { chromium, devices } = require('playwright');
+const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
 const { execFileSync } = require('child_process');
 const os = require('os');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -107,7 +108,7 @@ const seed = { user: { email: 'impresaedilenazifoski@gmail.com' }, preventivi: [
     const page = await ctx.newPage();
     await page.goto(base + 'index.html?test=1');
     await page.waitForSelector('[data-open]');
-    await page.locator('[data-view="impostazioni"]:visible').first().click();
+    await apriImpostazioni(page);
     await page.click('text=Come installarla su iPhone e Android');
     check('impostazioni: guida per Android', await page.isVisible('text=Installa app'));
     await ctx.close();

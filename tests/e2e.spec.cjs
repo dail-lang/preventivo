@@ -1,6 +1,7 @@
 // Prova completa con Firebase vero in versione locale (emulatori Auth + Firestore e le regole di firestore.rules).
 // Uso: npm run test:e2e   (avvia gli emulatori, serve l'app su 127.0.0.1 e usa le librerie Firebase di node_modules).
 const { chromium, devices } = require('playwright');
+const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -89,7 +90,7 @@ async function login(page, email, pw) {
   await fam.page.click('#w-retry');
   await fam.page.waitForSelector('[data-open]', { timeout: 15000 }).catch(() => {});
   check('familiare: dopo l\'autorizzazione vede i preventivi', await fam.page.isVisible('text=Cliente Firestore'));
-  await fam.page.locator('[data-view="impostazioni"]:visible').first().click();
+  await apriImpostazioni(fam.page);
   check('familiare: non può gestire le persone autorizzate', !(await fam.page.isVisible('text=Persone autorizzate')));
 
   // Senza rete sul telefono: la modifica resta e parte al ritorno della rete

@@ -1,6 +1,7 @@
 // Prove dell'interfaccia su telefono simulato (Chromium con profilo iPhone 13 e Pixel 7).
 // Uso: node tests/ui.spec.cjs   (da nazifoski-app/). Screenshot in tests/out/.
 const { chromium, devices } = require('playwright');
+const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
 const fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -161,7 +162,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.click('[data-close="ok"]').catch(() => {});
     await page.waitForTimeout(400);
     check('listino Rimini: ricaricare non crea doppioni', (await page.$$('.li')).length === n);
-    await page.locator('[data-view="impostazioni"]:visible').first().click();
+    await apriImpostazioni(page);
     // con il listino lungo le voci della finestra «Dal listino» devono leggersi per intero
     await page.click('#bottomnav [data-view="lista"]');
     await page.click('[data-open="acorpo"]');
@@ -180,7 +181,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('dal listino: nessuna voce schiacciata o sovrapposta', pk.n > 60 && pk.traboccano === 0 && pk.sovrapposte === 0, JSON.stringify(pk));
     await page.click('[data-close="no"]');
     await page.click('[data-act="back"]');
-    await page.locator('[data-view="impostazioni"]:visible').first().click();
+    await apriImpostazioni(page);
     check('impostazioni: mostra la versione dell\'app', await page.isVisible('text=Versione'));
     check('listino Rimini: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
@@ -437,7 +438,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('foto: la copia del preventivo non ha foto', (await page.textContent('.ed-top h1')).includes('2026/') && !!(await page.$('#foto')) && (await page.$$('#foto .ft')).length === 0);
     const backup = async () => {
       if (await page.isVisible('.ed-top [data-act="back"]').catch(() => false)) { await page.click('.ed-top [data-act="back"]'); await page.waitForTimeout(700); }
-      await page.locator('[data-view="impostazioni"]:visible').first().click().catch(() => {});
+      await apriImpostazioni(page).catch(() => {});
       await page.waitForSelector('[data-act="backup"]:visible').catch(() => {});
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.locator('[data-act="backup"]:visible').first().click()]).catch(() => [null]);
       if (!dl) return null;
@@ -620,7 +621,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const { page, ctx, errors } = await open(browser, 'Pixel 7', seedBase());
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
-    await page.locator('[data-view="impostazioni"]:visible').first().click();
+    await apriImpostazioni(page);
     await page.click('[data-act="fiDisegna"]').catch(() => {});
     await page.waitForSelector('#fi-pad', { timeout: 3000 }).catch(() => {});
     check('firma impresa: il riquadro dice «Firma dell\'impresa»', /impresa/i.test(await page.textContent('#fi-t').catch(() => '')));
@@ -793,7 +794,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const { page, ctx, errors } = await open(browser, 'Pixel 7', s, { acceptDownloads: true });
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
-    await page.locator('[data-view="impostazioni"]:visible').first().click();
+    await apriImpostazioni(page);
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.locator('[data-act="backup"]:visible').first().click()]).catch(() => [null]);
     const bk = dl ? JSON.parse(fs.readFileSync(await dl.path(), 'utf8')) : null;
     check('copia di sicurezza: contiene rilievi e modelli', !!bk && (bk.misure || []).length === 1 && (bk.modelli || []).length === 1, bk && Object.keys(bk).join());
@@ -1090,6 +1091,27 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 2zg. Impostazioni solo nei Preventivi, con la scritta
+  {
+    const { page, ctx, errors } = await open(browser, 'iPhone 13', seedBase());
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    const g = await page.$eval('#main .head .gear', e => ({ t: e.innerText.trim(), vis: e.offsetParent !== null })).catch(() => null);
+    check('impostazioni: nei Preventivi c\'è il pulsante «Impostazioni» con la scritta', !!g && g.vis && g.t === 'Impostazioni', JSON.stringify(g));
+    for (const v of ['agenda', 'misure', 'listino', 'clienti']) {
+      await page.click(`#bottomnav [data-view="${v}"]`).catch(() => {});
+      await page.waitForTimeout(150);
+      check(`impostazioni: in ${v} non c'è`, !(await page.$('#main .gear')));
+    }
+    await page.click('#bottomnav [data-view="lista"]').catch(() => {});
+    await page.waitForTimeout(150);
+    await page.click('#main .head .gear').catch(() => {});
+    await page.waitForTimeout(200);
+    check('impostazioni: si aprono', /Impostazioni/.test(await page.textContent('#main h1').catch(() => '')));
+    check('impostazioni: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2f. Da richiamare
   {
     const s = seedBase();
@@ -1163,12 +1185,12 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const s = seedBase(); s.user = { email: 'moglie@example.com' };
     const { page, ctx } = await open(browser, 'Pixel 7', s);
     await page.waitForSelector('[data-open]');
-    await page.locator('[data-view="impostazioni"]:visible').first().click();
+    await apriImpostazioni(page);
     check('familiare: non vede «Persone autorizzate»', !(await page.isVisible('text=Persone autorizzate')));
     await ctx.close();
     const o = await open(browser, 'Pixel 7', seedBase());
     await o.page.waitForSelector('[data-open]');
-    await o.page.locator('[data-view="impostazioni"]:visible').first().click();
+    await apriImpostazioni(o.page);
     check('titolare: vede «Persone autorizzate»', await o.page.isVisible('text=Persone autorizzate'));
     await o.page.fill('#pa-email', 'Figlio@Example.com');
     await o.page.click('[data-act="paAdd"]');
