@@ -57,6 +57,8 @@ const IC = {
   firma: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-4 5-9 7-9 2.5 0-1 9 1.5 9 1.8 0 2.5-3 4-3 1.2 0 1 2 2.5 2H21"/><path d="M3 21h18"/></svg>',
   calendario: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
   persone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
   tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
@@ -64,6 +66,13 @@ const IC = {
   google: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>'
 };
 
+/** Menu «⋯» con le azioni meno frequenti; quelle distruttive in rosso, per ultime. */
+const menuHtml = voci => `<div class="menu-w"><button class="icon-btn menu-b" type="button" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Altre azioni">${IC.more}</button>
+  <div class="menu" role="menu" hidden>${voci.map(([act, testo, rosso], i) => `${rosso && i ? '<hr>' : ''}<button type="button" role="menuitem" class="${rosso ? 'danger' : ''}" data-act="${act}">${testo}</button>`).join('')}</div></div>`;
+function chiudiMenu() { $$('.menu').forEach(m => { if (!m.hidden) { m.hidden = true; const b = m.parentElement.querySelector('[data-act="menu"]'); if (b) b.setAttribute('aria-expanded', 'false'); } }); }
+document.addEventListener('click', e => { if (!e.target.closest('.menu-w')) chiudiMenu(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiMenu(); });
+const gearBtn = () => `<button class="icon-btn gear" type="button" data-view="impostazioni" aria-label="Impostazioni">${IC.gear}</button>`;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3000);
@@ -114,7 +123,7 @@ function showLogin(mode = 'accedi', note = '') {
   showScreen('login', `<h1>${mode === 'crea' ? 'Crea il tuo account' : 'Preventivi'}</h1>
     <p>${mode === 'crea' ? 'Dopo la registrazione ti arriva un\'email per confermare l\'indirizzo.' : 'Accedi per vedere e creare i preventivi.'}</p>
     <div id="l-msg" class="msg ${note ? 'info' : ''}" ${note ? '' : 'hidden'}>${esc(note)}</div>
-    ${ios ? form + '<div class="sep">oppure</div>' + google + '<p style="font-size:13px">Se Google non si apre su iPhone, usa email e password.</p>' : google + '<div class="sep">oppure con email</div>' + form}`);
+    ${ios ? form + '<div class="sep">oppure</div>' + google + '<p style="font-size:.765rem">Se Google non si apre su iPhone, usa email e password.</p>' : google + '<div class="sep">oppure con email</div>' + form}`);
   const msg = (t, kind = 'err') => { const m = $('#l-msg'); m.textContent = t; m.className = 'msg ' + kind; m.hidden = !t; };
   const busy = on => $$('#login button').forEach(b => { b.disabled = on; });
   $('#l-google').onclick = async () => { busy(true); try { await auth.signInGoogle(); } catch (e) { msg(messaggioErrore(e)); } busy(false); };
@@ -189,7 +198,7 @@ async function boot() {
     console.error(e);
     const locale = !TEST && !app;
     showScreen('errore', locale
-      ? `<h1>Non riesco ad aprire i dati del telefono</h1><p>Chiudi del tutto l'app (anche dalle app recenti) e riaprila. Se succede ancora, controlla che il telefono abbia spazio libero.</p><p class="help" style="font-size:13px">${esc((e && e.message) || '')}</p><button class="btn primary block" type="button" onclick="location.reload()">Riprova</button>`
+      ? `<h1>Non riesco ad aprire i dati del telefono</h1><p>Chiudi del tutto l'app (anche dalle app recenti) e riaprila. Se succede ancora, controlla che il telefono abbia spazio libero.</p><p class="help" style="font-size:.765rem">${esc((e && e.message) || '')}</p><button class="btn primary block" type="button" onclick="location.reload()">Riprova</button>`
       : '<h1>Non riesco ad aprire l\'app</h1><p>Controlla la connessione a internet e riprova.</p><button class="btn primary block" type="button" onclick="location.reload()">Riprova</button>');
   }
 }
@@ -339,14 +348,14 @@ function renderLista(fromData) {
   if (q) rows = rows.filter(p => [numStr(p), p.cliente?.nome, p.oggetto, p.cantiere].join(' ').toLowerCase().includes(q));
   const sum = (k, color, label, list, word) => `<button class="sum" data-filter="${k}" type="button" aria-pressed="${S.filter === k}"><span class="k"><i style="background:var(${color})"></i>${label}</span><span class="v">${fmtEur(sumOf(list))}</span><span class="c">${list.length} ${word(list.length)}</span></button>`;
   main.innerHTML = `
+    <div class="head">
+      <div class="head-t">${S.user && S.user.locale ? '<span class="eyebrow">Dati solo su questo telefono</span>' : ''}<h1>Preventivi</h1></div>${gearBtn()}
+      <div class="head-actions"><button class="btn" data-act="modelli" type="button">${IC.list} Modelli</button><button class="btn primary" data-act="new" type="button">${IC.plus} Nuovo preventivo</button></div>
+    </div>
     ${installBanner()}
     ${trasferimentoBanner()}
     ${richiamo.size ? `<button class="note richiama" id="richiama" type="button" data-filter="${S.filter === 'richiamare' ? 'tutti' : 'richiamare'}">${IC.tel}<span><b>${richiamo.size} ${richiamo.size === 1 ? 'preventivo' : 'preventivi'} da richiamare</b> · inviati da più di ${Number(S.azienda.giorniRichiamo) || 10} giorni senza risposta</span><span class="vedi">${S.filter === 'richiamare' ? 'Mostra tutti' : 'Vedi'}</span></button>` : ''}
     ${agendaBanner()}
-    <div class="head">
-      <div><span class="eyebrow">${S.user && S.user.locale ? 'Dati solo su questo telefono' : 'Impresa Edile Nazifoski'}</span><h1>Preventivi</h1></div>
-      <div class="head-actions"><button class="btn" data-act="modelli" type="button">${IC.list} Modelli</button><button class="btn primary" data-act="new" type="button">${IC.plus} Nuovo preventivo</button></div>
-    </div>
     <div class="summary">
       ${sum('bozza', '--stone', 'Da completare', bozze, n => (n === 1 ? 'bozza' : 'bozze'))}
       ${sum('inviato', '--blue', 'Inviati, in attesa di risposta', attesa, n => (n === 1 ? 'preventivo' : 'preventivi'))}
@@ -471,24 +480,35 @@ function dupNote(p) {
   if (p.esempio || !duplicati(S.preventivi.map(x => (x.id === p.id ? { ...x, anno: p.anno, numero: p.numero } : x))).has(p.id)) return '';
   return `<div class="note bad" id="dupnote"><span>Il numero ${esc(numStr(p))} è già usato da un altro preventivo.</span><button class="btn" type="button" data-act="renumber">Assegna nuovo numero</button></div>`;
 }
+function segHtml() {
+  return `<div class="seg" role="tablist" aria-label="Parte del preventivo">${[['prev', 'Preventivo'], ['cant', 'Cantiere']].map(([k, l]) => `<button type="button" role="tab" data-act="seg" data-seg="${k}" aria-selected="${S.seg === k}">${l}</button>`).join('')}</div>`;
+}
+function mostraSeg(k) {
+  S.seg = k === 'cant' ? 'cant' : 'prev';
+  const a1 = $('#seg-prev'), a2 = $('#seg-cant'); if (!a1 || !a2) return;
+  a1.hidden = S.seg !== 'prev'; a2.hidden = S.seg !== 'cant';
+  $$('.seg [data-seg]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.seg === S.seg)));
+  const s = $('.seg'); if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start' });
+  $$('#main textarea').forEach(autoGrow);
+}
 function renderEditor() {
   const p = S.current;
+  if (S.segDi !== p.id) { S.seg = 'prev'; S.segDi = p.id; }
   seguiFoto(p.esempio ? null : p.id);
   const sez = p.sezioni;
   main.innerHTML = `
     <div class="ed-top">
       <button class="btn ghost" type="button" data-act="back" aria-label="Torna ai preventivi">${IC.back}<span class="back-label">Preventivi</span></button>
-      <div class="ttl"><span class="eyebrow">Preventivo</span><h1>${esc(numStr(p))}</h1></div>
+      <div class="ttl"><h1>${esc(numStr(p))}</h1><span class="eyebrow">${esc(p.cliente?.nome || 'Preventivo')}</span></div>
       <span class="savestate" id="saveState" aria-live="polite"></span>
       <div class="ed-actions">
-        <button class="btn" type="button" data-act="dup">Duplica</button>
-        ${p.esempio ? '' : '<button class="btn" type="button" data-act="modello" title="Salva come modello per i prossimi preventivi">Salva modello</button>'}
-        <button class="btn danger" type="button" data-act="del">Elimina</button>
         <button class="btn primary" type="button" data-act="preview">${IC.doc} Anteprima e PDF</button>
+        ${menuHtml([['dup', 'Duplica'], ...(p.esempio ? [] : [['modello', 'Salva come modello']]), ['del', 'Elimina', true]])}
       </div>
     </div>
     <div id="dupwrap">${dupNote(p)}</div>
-    ${p.esempio ? '<div class="note">Questo è un preventivo di esempio, con prezzi indicativi. Usalo per provare l\'app, poi eliminalo o duplicalo come base per uno vero.</div>' : ''}
+    ${p.esempio ? '<div class="note">Questo è un preventivo di esempio, con prezzi indicativi. Usalo per provare l\'app, poi eliminalo o duplicalo come base per uno vero.</div>' : segHtml()}
+    <div id="seg-prev"${!p.esempio && S.seg === 'cant' ? ' hidden' : ''}>
     <section class="card">
       <h2>Dati del preventivo</h2>
       <div class="grid">
@@ -556,6 +576,9 @@ function renderEditor() {
       <label class="btn foto-add" for="foto-file">${IC.camera} Scatta o scegli foto</label>
       <input type="file" id="foto-file" accept="image/*" multiple hidden>
     </section>`}
+    </div>
+    ${p.esempio ? '' : `<div id="seg-cant"${S.seg === 'cant' ? '' : ' hidden'}>
+    <div class="note seg-hint" id="seg-hint"${mostraExtra(p) ? ' hidden' : ''}>Quando il preventivo è «Accettato» qui trovi le date in agenda, i lavori extra e i costi reali. I pagamenti puoi segnarli già ora.</div>`}
     ${p.esempio ? '' : `<section class="card" id="agenda"${mostraExtra(p) || p.agenda ? '' : ' hidden'}>
       <h2>Cantiere in agenda <small>le date dei lavori: le ritrovi nella pagina Agenda</small></h2>
       <div class="grid ag-grid">
@@ -583,7 +606,8 @@ function renderEditor() {
     ${p.esempio ? '' : `<section class="card" id="pagamenti">
       <h2>Pagamenti <small>acconti e saldo, solo per voi: il PDF non cambia</small></h2>
       <div id="pg-body">${pagamentiHtml(p)}</div>
-    </section>`}`;
+    </section>
+    </div>`}`;
   $('#totbar').innerHTML = `<div class="totbar"><div class="wrap">
     <div class="t sm" id="t-lordo-w"><span>Lavori</span><b id="t-lordo">—</b></div>
     <div class="t sm" id="t-sc-w"><span>Sconto</span><b id="t-sc">—</b></div>
@@ -591,7 +615,7 @@ function renderEditor() {
     <div class="t iva"><span id="t-ival">IVA</span><b id="t-iva">—</b></div>
     <div class="t marg" id="t-marg-w" hidden><span id="t-marg-l">Margine</span><b id="t-marg">—</b></div>
     <div class="t big"><span>Totale</span><b id="t-tot">—</b></div>
-    <button class="btn primary" type="button" data-act="preview">${IC.doc} PDF</button>
+    <button class="btn primary" type="button" data-act="preview" aria-label="Anteprima e PDF">${IC.doc}<span class="pdf-l">PDF</span></button>
   </div></div>`;
   refreshDatalist();
   $$('#main textarea[data-v], #main textarea[data-xv], #main textarea[data-ag]').forEach(autoGrow);
@@ -771,7 +795,7 @@ main.addEventListener('input', e => {
     setPath(p, t.dataset.f, v);
     if (t.dataset.f === 'cliente.nome') fillCliente(t.value);
     if (t.dataset.f === 'stato' && v === 'inviato') { p.dataInvio = today(); delete p.richiamato; }
-    if (t.dataset.f === 'stato') { const ag = $('#agenda'); if (ag) ag.hidden = !mostraExtra(p) && !p.agenda; aggiornaAgenda(); const ex = $('#extra'); if (ex) ex.hidden = !mostraExtra(p); const sp = $('#spese'); if (sp) sp.hidden = !mostraExtra(p) && !(p.spese || []).length; }
+    if (t.dataset.f === 'stato') { const sh = $('#seg-hint'); if (sh) sh.hidden = mostraExtra(p); const ag = $('#agenda'); if (ag) ag.hidden = !mostraExtra(p) && !p.agenda; aggiornaAgenda(); const ex = $('#extra'); if (ex) ex.hidden = !mostraExtra(p); const sp = $('#spese'); if (sp) sp.hidden = !mostraExtra(p) && !(p.spese || []).length; }
     if (t.dataset.f === 'numero' && v !== '') { $('.ed-top h1').textContent = numStr(p); $('#dupwrap').innerHTML = dupNote(p); }
   } else if (t.dataset.v) {
     const si = +t.closest('[data-sez]').dataset.sez, vi = +t.closest('[data-voce]').dataset.voce;
@@ -816,6 +840,9 @@ main.addEventListener('input', e => {
 
 async function onAct(b) {
   const act = b.dataset.act; const p = S.current;
+  if (act === 'menu') { const m = b.parentElement.querySelector('.menu'); const apri = m.hidden; chiudiMenu(); m.hidden = !apri; b.setAttribute('aria-expanded', String(apri)); if (apri) { const f = m.querySelector('button'); if (f) f.focus({ preventScroll: true }); } return; }
+  chiudiMenu();
+  if (act === 'seg') { mostraSeg(b.dataset.seg); return; }
   if (S.view === 'misure' && (await onActMisure(act, b))) return;
   if (S.view === 'editor' && p && p.firma && ATTI_CONTENUTO.includes(act)) { revisionePerModificare(); return; }
   if (act === 'new') { if (S.modelli.length) return scegliModello(); const np = nuovoPreventivo(); openEditor(np); saveCurrent(); return; }
@@ -985,10 +1012,11 @@ async function onAct(b) {
 }
 document.addEventListener('click', e => {
   if (!$('#app') || $('#app').hidden) return;
+  const vw = e.target.closest('#main [data-view]'); if (vw) { go(vw.dataset.view); return; }
   const filt = e.target.closest('#main [data-filter]');
   if (filt && S.view === 'lista') { S.filter = S.filter === filt.dataset.filter && filt.classList.contains('sum') ? 'tutti' : filt.dataset.filter; renderLista(); return; }
   const open = e.target.closest('#main [data-open]');
-  if (open) { const p = S.preventivi.find(x => x.id === open.dataset.open); if (p) { openEditor(p); if (open.dataset.agendaData) { const ag = $('#agenda'); if (ag) { ag.hidden = false; ag.scrollIntoView({ block: 'start' }); const i = $('[data-ag="inizio"]', ag); if (i) i.focus({ preventScroll: true }); } } } return; }
+  if (open) { const p = S.preventivi.find(x => x.id === open.dataset.open); if (p) { openEditor(p); if (open.dataset.agendaData) { mostraSeg('cant'); const ag = $('#agenda'); if (ag) { ag.hidden = false; ag.scrollIntoView({ block: 'start' }); const i = $('[data-ag="inizio"]', ag); if (i) i.focus({ preventScroll: true }); } } } return; }
   const rl = e.target.closest('#main [data-rl]'); if (rl) { const x = S.misure.find(i => i.id === rl.dataset.rl); if (x) apriRilievo(x); return; }
   const li = e.target.closest('#main [data-li]'); if (li) { const x = S.listino.find(i => i.id === li.dataset.li); if (x) editListino(x); return; }
   const cl = e.target.closest('#main [data-cl]'); if (cl) { const x = S.clienti.find(i => i.id === cl.dataset.cl); if (x) editCliente(x); return; }
@@ -1006,7 +1034,20 @@ function openModal(html, onClose) {
   const giaAperta = !modal.hidden;
   modal.innerHTML = html; modal.hidden = false; modalClose = onClose || null;
   if (!giaAperta) openLayer('modal', () => closeModal(false, true));
+  const sh = modal.querySelector('.sheet');
+  if (sh) { sh.insertAdjacentHTML('afterbegin', '<div class="grabber" aria-hidden="true"></div>'); trascinaPerChiudere(sh); }
   const f = $('[autofocus]', modal); if (f && matchMedia('(hover: hover)').matches) f.focus();
+}
+/** Telefono: trascinando in giù la maniglia o la testata il foglio si chiude (come su iPhone); la ✕ resta. */
+function trascinaPerChiudere(sh) {
+  let y0 = null, dy = 0;
+  const zona = e => e.target.closest('.grabber, .sheet-h') && !e.target.closest('button, input, select, textarea');
+  sh.addEventListener('touchstart', e => { if (!zona(e) || e.touches.length !== 1) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
+  sh.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  sh.addEventListener('touchend', () => {
+    if (y0 === null) return; y0 = null; sh.style.transition = '';
+    if (dy > 90) closeModal(false); else sh.style.transform = '';
+  });
 }
 function closeModal(val, fromBack) {
   if (modal.hidden) return;
@@ -1040,7 +1081,7 @@ function pickListino(si) {
     <div class="sheet-h"><h2 id="pk-t">Aggiungi dal listino</h2><button class="icon-btn" type="button" data-close="no" aria-label="Chiudi">${IC.x}</button></div>
     <div class="sheet-b fisso" style="padding-bottom:0"><input class="in" id="pk-q" type="search" enterkeyhint="search" placeholder="Cerca lavorazione" autofocus aria-label="Cerca nel listino"></div>
     <div class="sheet-b" id="pk-list">${draw('')}</div>
-    <div class="sheet-f"><span class="left" id="pk-n" style="font-size:13.5px;color:var(--stone);align-self:center">Tocca una voce per aggiungerla alla sezione ${si + 1}</span><button class="btn primary" type="button" data-close="ok">Fatto</button></div>
+    <div class="sheet-f"><span class="left" id="pk-n" style="font-size:.765rem;color:var(--stone);align-self:center">Tocca una voce per aggiungerla alla sezione ${si + 1}</span><button class="btn primary" type="button" data-close="ok">Fatto</button></div>
   </div>`, () => { const y = window.scrollY; renderEditor(); window.scrollTo(0, y); });
   $('#pk-q').addEventListener('input', e => { $('#pk-list').innerHTML = draw(e.target.value); });
   let added = 0;
@@ -1065,7 +1106,7 @@ function risultatiHtml(a, per) {
 }
 function renderMisure() {
   main.innerHTML = `
-    <div class="head"><div><span class="eyebrow">Rilievi in cantiere</span><h1>Misure</h1></div>
+    <div class="head"><div class="head-t"><span class="eyebrow">Rilievi in cantiere</span><h1>Misure</h1></div>${gearBtn()}
       <button class="btn primary" type="button" data-act="mNew">${IC.plus} Nuovo rilievo</button></div>
     <div class="toolbar"><input class="in search" id="mq" type="search" enterkeyhint="search" placeholder="Cerca per nome o stanza" value="${esc(S.mq)}" aria-label="Cerca rilievo"></div>
     <div class="tbl" id="mrows"></div>`;
@@ -1123,14 +1164,14 @@ function renderRilievo() {
       <button class="btn ghost" type="button" data-act="back" aria-label="Torna alle misure">${IC.back}<span class="back-label">Misure</span></button>
       <div class="ttl"><span class="eyebrow">Rilievo</span><h1 id="rl-h1">${esc(r.nome || 'Nuovo rilievo')}</h1></div>
       <span class="savestate" id="saveState" aria-live="polite"></span>
-      <div class="ed-actions"><button class="btn danger" type="button" data-act="mDel">Elimina</button></div>
+      <div class="ed-actions">${menuHtml([['mDel', 'Elimina rilievo', true]])}</div>
     </div>
     <section class="card">
       <div class="grid two">
         <label class="field"><span>Nome del rilievo</span><input class="in" id="rl-nome" autocapitalize="sentences" value="${esc(r.nome || '')}" placeholder="Es. Appartamento Rossi, via Roma 3"></label>
         <label class="field"><span>Data</span><input class="in" id="rl-data" type="date" value="${esc(r.data || '')}"></label>
       </div>
-      <p class="help" style="margin:10px 0 0;font-size:13px;color:var(--stone)">Si salva da solo mentre scrivi. Nel preventivo lo carichi dal pulsante «Misure» della quantità.</p>
+      <p class="help" style="margin:10px 0 0;font-size:.765rem;color:var(--stone)">Si salva da solo mentre scrivi. Nel preventivo lo carichi dal pulsante «Misure» della quantità.</p>
     </section>
     <div id="rl-stanze" class="rl-stanze">${(r.stanze || []).map(stanzaHtml).join('')}</div>
     <button class="btn rl-add" type="button" data-act="mStanza">${IC.plus} Aggiungi stanza</button>
@@ -1192,7 +1233,7 @@ function preventivoDaRilievo(r) {
   openModal(`<div class="sheet" id="rp" role="dialog" aria-modal="true" aria-labelledby="rp-t">
     <div class="sheet-h"><h2 id="rp-t">Preventivo da «${esc(r.nome || 'rilievo')}»</h2><button class="icon-btn" type="button" data-close="no" aria-label="Chiudi">${IC.x}</button></div>
     <div class="sheet-b">
-      <p class="help" style="margin:0;font-size:13.5px;color:var(--stone)">Scegli i lavori: per ogni stanza le quantità si calcolano dalle misure. Il prezzo arriva dal listino quando c'è; puoi cambiarlo qui o dopo.</p>
+      <p class="help" style="margin:0;font-size:.765rem;color:var(--stone)">Scegli i lavori: per ogni stanza le quantità si calcolano dalle misure. Il prezzo arriva dal listino quando c'è; puoi cambiarlo qui o dopo.</p>
       ${righe.map(({ l, opz }) => { const v = opz[0]; return `<div class="rp-row">
         <div class="rp-top"><label class="check"><input type="checkbox" data-lav="${l.k}"${l.si ? ' checked' : ''}> <b>${esc(l.nome)}</b></label>
         <label class="rp-pr"><input class="in r" data-lp="${l.k}" inputmode="decimal" value="${esc(v && v.prezzo != null ? String(v.prezzo).replace('.', ',') : '')}" placeholder="prezzo" aria-label="Prezzo ${esc(l.nome)}"><span>€/${l.um}</span></label></div>
@@ -1254,7 +1295,7 @@ function apriMisure(si, vi) {
     <div class="sheet-b">${S.misure.length ? `<label class="field"><span>Carica un rilievo salvato</span><select class="in" id="ms-rilievo"><option value="">— scegli —</option>${S.misure.slice().sort((x, y) => String(y.modificato || '').localeCompare(String(x.modificato || ''))).map(r => `<option value="${esc(r.id)}">${esc(r.nome || 'Rilievo senza nome')}</option>`).join('')}</select></label>` : ''}<div id="ms-stanze"></div>
       <button class="btn" type="button" data-act="msStanza">${IC.plus} Aggiungi un'altra stanza</button>
       <div class="ms-ris" id="ms-ris" aria-live="polite"></div>
-      <p class="help" style="margin:0;font-size:13px;color:var(--stone)">Nella quantità resta il calcolo (es. 4*3,5): puoi sempre correggerlo.</p>
+      <p class="help" style="margin:0;font-size:.765rem;color:var(--stone)">Nella quantità resta il calcolo (es. 4*3,5): puoi sempre correggerlo.</p>
     </div></div>`);
   disegna();
   $('#ms').addEventListener('input', e => {
@@ -1359,7 +1400,7 @@ function salvaModello(p) {
     <div class="sheet-h"><h2 id="md-t">Salva come modello</h2><button class="icon-btn" type="button" data-close="no" aria-label="Chiudi">${IC.x}</button></div>
     <div class="sheet-b">
       <label class="field"><span>Nome del modello</span><input class="in" id="md-nome" required autocapitalize="sentences" value="${esc(p.oggetto || '')}" placeholder="Es. Bagno completo"></label>
-      <p class="help" style="margin:0;font-size:13.5px;color:var(--stone)">Si salvano voci, prezzi, costi, IVA e testi. Il cliente, le firme e i pagamenti no. Lo ritrovi toccando «Nuovo preventivo».</p>
+      <p class="help" style="margin:0;font-size:.765rem;color:var(--stone)">Si salvano voci, prezzi, costi, IVA e testi. Il cliente, le firme e i pagamenti no. Lo ritrovi toccando «Nuovo preventivo».</p>
     </div>
     <div class="sheet-f"><button class="btn" type="button" data-close="no">Annulla</button><button class="btn primary" type="submit">Salva modello</button></div>
   </form>`);
@@ -1465,10 +1506,7 @@ function renderAgenda() {
   const titolo = `Settimana dal ${mese(lun, lun.slice(5, 7) !== dom.slice(5, 7))} al ${mese(dom, true)}`;
   const vuoto = t => `<p class="help" style="margin:0;color:var(--stone)">${t}</p>`;
   main.innerHTML = `
-    <div class="ed-top">
-      <button class="btn ghost" type="button" data-act="back" aria-label="Torna ai preventivi">${IC.back}<span class="back-label">Preventivi</span></button>
-      <div class="ttl"><span class="eyebrow">Agenda dei cantieri</span><h1>${titolo}</h1></div>
-    </div>
+    <div class="head"><div class="head-t"><span class="eyebrow">Agenda dei cantieri</span><h1 class="ag-h1">${titolo}</h1></div>${gearBtn()}</div>
     <div class="ag-nav"><button class="btn" type="button" data-act="agPrec" aria-label="Settimana prima">‹ Prima</button><button class="btn" type="button" data-act="agOggi">Oggi</button><button class="btn" type="button" data-act="agSucc" aria-label="Settimana dopo">Dopo ›</button></div>
     ${indietro.length ? `<section class="card ag-card ag-ind" id="ag-indietro"><h2>Da fare, rimaste indietro</h2>${indietro.map(notaHtml).join('')}</section>` : ''}
     <section class="card ag-card"><h2>Cantieri in corso</h2>${w.corso.length ? w.corso.map(c => cantiereHtml(c, oggi)).join('') : vuoto('Nessun cantiere in questa settimana.')}</section>
@@ -1629,7 +1667,7 @@ function pagamentiHtml(p) {
       <button class="btn" type="button" data-act="rStandard">Rate standard</button>
       <button class="btn" type="button" data-act="rAdd">${IC.plus} Aggiungi rata</button>
     </div>
-    ${rate.length ? '' : `<p class="help" style="margin:8px 0 0;font-size:13px;color:var(--stone)">«Rate standard»: ${esc(S.azienda.rateStandard || RATE_BASE)} (si cambia in Impostazioni).</p>`}`;
+    ${rate.length ? '' : `<p class="help" style="margin:8px 0 0;font-size:.765rem;color:var(--stone)">«Rate standard»: ${esc(S.azienda.rateStandard || RATE_BASE)} (si cambia in Impostazioni).</p>`}`;
 }
 function pgSum(st) {
   return `<span>Incassato <b>${fmtEur(st.incassato)}</b></span><span>Da incassare <b>${fmtEur(st.daIncassare)}</b></span>${st.prossima ? `<span>Prossima: <b>${esc(st.prossima.desc || 'rata')}</b> ${fmtEur(Number(st.prossima.importo) || 0)}${st.prossima.scadenza ? ' entro il ' + fmtDate(st.prossima.scadenza) : ''}${st.scadute ? ' <em class="scaduta">scaduta</em>' : ''}</span>` : ''}`;
@@ -1652,7 +1690,7 @@ function apriRevisioni() {
   openModal(`<div class="sheet" id="rv" role="dialog" aria-modal="true" aria-labelledby="rv-t">
     <div class="sheet-h"><h2 id="rv-t">Revisioni precedenti</h2><button class="icon-btn" type="button" data-close="no" aria-label="Chiudi">${IC.x}</button></div>
     <div class="sheet-b">
-      <p class="help" style="margin:0;font-size:14px;color:var(--stone)">Ora stai lavorando su ${esc(numStr(p))}. Le versioni vecchie si possono rivedere in PDF o rimettere al posto di quella attuale.</p>
+      <p class="help" style="margin:0;font-size:.882rem;color:var(--stone)">Ora stai lavorando su ${esc(numStr(p))}. Le versioni vecchie si possono rivedere in PDF o rimettere al posto di quella attuale.</p>
       ${lista.map(r => `<div class="rv-item">
         <div class="rv-i"><b>${esc(numStr({ ...p, rev: r.n }))}${r.n === 1 ? ' (prima versione)' : ''}${r.contenuto && r.contenuto.firma ? ' · firmata' : ''}</b><span>${esc(fmtDate(r.data))} · ${fmtEur(r.totale)}</span></div>
         <div class="rv-a"><button class="btn" type="button" data-act="rvVedi" data-n="${r.n}">${IC.doc} Vedi PDF</button><button class="btn" type="button" data-act="rvRipristina" data-n="${r.n}">Ripristina</button></div>
@@ -1723,7 +1761,7 @@ async function openPreview(versione, { variante } = {}) {
 /* ---------- Listino ---------- */
 function renderListino() {
   main.innerHTML = `
-    <div class="head"><div><span class="eyebrow">Voci pronte da riusare</span><h1>Listino prezzi</h1></div>
+    <div class="head"><div class="head-t"><span class="eyebrow">Voci pronte da riusare</span><h1>Listino</h1></div>${gearBtn()}
       <div class="head-actions"><button class="btn" type="button" data-act="lRimini">Prezzi medi Rimini</button><button class="btn primary" type="button" data-act="lNew">${IC.plus} Nuova voce</button></div></div>
     <div class="toolbar"><input class="in search" id="lq" type="search" enterkeyhint="search" placeholder="Cerca lavorazione o categoria" value="${esc(S.lq)}" aria-label="Cerca nel listino"></div>
     <div class="tbl" id="lrows"></div>`;
@@ -1788,7 +1826,7 @@ async function caricaListinoRimini() {
 /* ---------- Clienti ---------- */
 function renderClienti() {
   main.innerHTML = `
-    <div class="head"><div><span class="eyebrow">Rubrica</span><h1>Clienti</h1></div>
+    <div class="head"><div class="head-t"><span class="eyebrow">Rubrica</span><h1>Clienti</h1></div>${gearBtn()}
       <button class="btn primary" type="button" data-act="cNew">${IC.plus} Nuovo cliente</button></div>
     <div class="toolbar"><input class="in search" id="cq" type="search" enterkeyhint="search" placeholder="Cerca cliente" value="${esc(S.cq)}" aria-label="Cerca cliente"></div>
     <div class="tbl" id="crows"></div>`;
@@ -1804,7 +1842,7 @@ function renderClientiRows() {
   if (!items.length) { box.innerHTML = '<div class="empty"><p>Nessun cliente trovato.</p></div>'; return; }
   box.innerHTML = items.map(c => {
     const n = S.preventivi.filter(p => (p.cliente?.nome || '').trim().toLowerCase() === (c.nome || '').trim().toLowerCase()).length;
-    return `<button class="li cl" type="button" data-cl="${esc(c.id)}"><span class="d"><b style="font-weight:600">${esc(c.nome)}</b></span><span class="s">${esc([c.indirizzo, c.telefono].filter(Boolean).join(' · '))}</span><span class="p" style="font-weight:400;color:var(--stone);font-size:14px">${n} ${n === 1 ? 'preventivo' : 'preventivi'}</span></button>`;
+    return `<button class="li cl" type="button" data-cl="${esc(c.id)}"><span class="d"><b style="font-weight:600">${esc(c.nome)}</b></span><span class="s">${esc([c.indirizzo, c.telefono].filter(Boolean).join(' · '))}</span><span class="p" style="font-weight:400;color:var(--stone);font-size:.882rem">${n} ${n === 1 ? 'preventivo' : 'preventivi'}</span></button>`;
   }).join('');
 }
 function editCliente(c) {
@@ -1906,7 +1944,7 @@ function renderImpostazioni() {
         <input type="file" id="imp-file" accept="application/json,.json" hidden>
         <button class="btn" type="button" data-act="import">Scegli il file…</button>
       </section>
-      <p style="text-align:center;color:var(--stone);font-size:13px;margin:18px 0 0">Nazifoski Preventivi · Versione ${esc(VERSIONE)}</p>
+      <p style="text-align:center;color:var(--stone);font-size:.765rem;margin:18px 0 0">Nazifoski Preventivi · Versione ${esc(VERSIONE)}</p>
       ${u.locale ? '' : `<section class="card">
         <h2>Copia di sicurezza</h2>
         <p class="help">Un file con tutti i preventivi, il listino e i clienti, da conservare o reimportare.</p>
@@ -1991,7 +2029,7 @@ async function onPdfFiles(e) {
 function rivedi(item, i, n, esito) {
   return new Promise(resolve => {
     const ultimo = i === n - 1;
-    const testa = `<div class="sheet-h"><h2 id="ri-t">Preventivo vecchio ${i + 1} di ${n}</h2><span style="font-size:13px;color:var(--stone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%">${esc(item.nome)}</span></div>`;
+    const testa = `<div class="sheet-h"><h2 id="ri-t">Preventivo vecchio ${i + 1} di ${n}</h2><span style="font-size:.765rem;color:var(--stone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%">${esc(item.nome)}</span></div>`;
     if (item.errore === 'senza-testo' || item.errore === 'illeggibile' || !item.preventivo) {
       openModal(`<div class="sheet" id="ri" role="dialog" aria-modal="true" aria-labelledby="ri-t">${testa}
         <div class="sheet-b"><p class="msg err" style="margin:0">${item.errore === 'senza-testo' ? 'Questo PDF non contiene testo (forse è una foto o una scansione): non posso leggerlo. Inseriscilo a mano con «Nuovo preventivo».' : 'Questo file non si riesce a leggere come PDF.'}</p></div>

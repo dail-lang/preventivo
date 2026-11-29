@@ -45,7 +45,7 @@ function serve() {
   await page.waitForTimeout(300);
 
   // importa il listino dal file
-  await page.click('#bottomnav [data-view="impostazioni"]');
+  await page.locator('[data-view="impostazioni"]:visible').first().click();
   check('impostazioni: niente «Persone autorizzate» né «Esci»', !(await page.isVisible('text=Persone autorizzate')) && !(await page.isVisible('[data-act="logout"]')));
   const dati = { formato: 'nazifoski-dati', preventivi: [], clienti: [], listino: [{ id: 'l01', categoria: 'Tinteggiatura', desc: 'Tinteggiatura due mani', um: 'mq', prezzo: 8 }], azienda: { ragione: 'Impresa Edile Nazifoski', firma: true } };
   await page.setInputFiles('#imp-file', { name: 'nazifoski-dati.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(dati)) });
@@ -58,7 +58,7 @@ function serve() {
   check('dopo la riapertura il totale è giusto (20 × 16 + IVA 10%)', (await page.textContent('.row .amt').catch(() => '')).includes('€ 352,00'));
   await page.click('#bottomnav [data-view="listino"]');
   check('dopo la riapertura il listino importato c\'è', await page.isVisible('text=Tinteggiatura due mani'));
-  await page.click('#bottomnav [data-view="impostazioni"]');
+  await page.locator('[data-view="impostazioni"]:visible').first().click();
   check('le impostazioni importate restano (firme)', await page.isChecked('#s-firma'));
 
   // copia di sicurezza

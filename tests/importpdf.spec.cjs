@@ -28,7 +28,7 @@ function serve() {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${srv.address().port}/`);
   await page.waitForSelector('[data-act="new"]', { timeout: 10000 });
-  await page.click('#bottomnav [data-view="impostazioni"]');
+  await page.locator('[data-view="impostazioni"]:visible').first().click();
   check('impostazioni: c\'è «Importa preventivi da PDF»', await page.isVisible('text=Importa preventivi da PDF'));
   const files = ['bagno-a-corpo', 'appartamento', 'facciata-iva22', 'conti-sbagliati', 'scansione'].map(n => path.join(PROVE, n + '.pdf'));
   await page.setInputFiles('#pdf-file', files).catch(e => errors.push(e.message));

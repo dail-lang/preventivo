@@ -89,7 +89,7 @@ async function login(page, email, pw) {
   await fam.page.click('#w-retry');
   await fam.page.waitForSelector('[data-open]', { timeout: 15000 }).catch(() => {});
   check('familiare: dopo l\'autorizzazione vede i preventivi', await fam.page.isVisible('text=Cliente Firestore'));
-  await fam.page.click('#bottomnav [data-view="impostazioni"]');
+  await fam.page.locator('[data-view="impostazioni"]:visible').first().click();
   check('familiare: non può gestire le persone autorizzate', !(await fam.page.isVisible('text=Persone autorizzate')));
 
   // Senza rete sul telefono: la modifica resta e parte al ritorno della rete
@@ -121,7 +121,7 @@ async function login(page, email, pw) {
 
   // Preventivo eliminato su un altro dispositivo mentre è aperto: non deve ricomparire
   await tel.page.click('[data-open]');
-  await tel.page.click('.ed-actions [data-act="del"]');
+  await tel.page.click('.ed-top [data-act="menu"]'); await tel.page.click('.menu [data-act="del"]');
   await tel.page.click('[data-close="ok"]');
   await pc.page.waitForSelector('#gone', { timeout: 10000 }).catch(() => {});
   check('eliminato altrove: avviso nell\'editor aperto', await pc.page.isVisible('#gone'));

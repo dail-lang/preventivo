@@ -107,7 +107,7 @@ const seed = { user: { email: 'impresaedilenazifoski@gmail.com' }, preventivi: [
     const page = await ctx.newPage();
     await page.goto(base + 'index.html?test=1');
     await page.waitForSelector('[data-open]');
-    await page.click('#bottomnav [data-view="impostazioni"]');
+    await page.locator('[data-view="impostazioni"]:visible').first().click();
     await page.click('text=Come installarla su iPhone e Android');
     check('impostazioni: guida per Android', await page.isVisible('text=Installa app'));
     await ctx.close();

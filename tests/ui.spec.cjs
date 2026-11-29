@@ -43,6 +43,7 @@ const seedBase = () => ({
   impostazioni: [{ id: 'azienda', ragione: 'Impresa Edile Nazifoski', indirizzo: 'Via Villagrande 24, Rimini (RN)', ivaDefault: 10 }]
 });
 
+const cantiere = async page => { const b = await page.$('.seg [data-seg="cant"][aria-selected="false"]'); if (b) await b.click(); };
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 (async () => {
@@ -72,7 +73,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.waitForSelector('[data-open]', { timeout: 8000 }).catch(() => {});
     check(`${device}: barra delle sezioni in basso visibile`, await page.isVisible('#bottomnav'));
     const nb = await page.$eval('#bottomnav', e => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: innerHeight }; }).catch(() => null);
-    check(`${device}: barra in basso attaccata al fondo`, nb && Math.abs(nb.bottom - nb.h) < 2, JSON.stringify(nb));
+    check(`${device}: barra in basso, staccata di poco dal fondo (vetro)`, nb && nb.h - nb.bottom >= 0 && nb.h - nb.bottom <= 40, JSON.stringify(nb));
     check(`${device}: nessuno scorrimento orizzontale (elenco)`, (await overflow(page)) <= 0);
     check(`${device}: totale in elenco calcolato dalle voci`, (await page.textContent('[data-open="acorpo"] .amt')).includes('€ 4.700,30'));
     // misurare a animazione finita: durante l'entrata della pagina le misure hanno errori di arrotondamento
@@ -82,7 +83,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.screenshot({ path: path.join(OUT, `${tag}-lista.png`) });
 
     await page.click('#bottomnav [data-view="listino"]');
-    check(`${device}: la barra porta al listino`, await page.isVisible('h1:has-text("Listino prezzi")'));
+    check(`${device}: la barra porta al listino`, await page.isVisible('h1:has-text("Listino")'));
     await page.click('#bottomnav [data-view="lista"]');
 
     await page.click('[data-act="new"]');
@@ -160,7 +161,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.click('[data-close="ok"]').catch(() => {});
     await page.waitForTimeout(400);
     check('listino Rimini: ricaricare non crea doppioni', (await page.$$('.li')).length === n);
-    await page.click('#bottomnav [data-view="impostazioni"]');
+    await page.locator('[data-view="impostazioni"]:visible').first().click();
     // con il listino lungo le voci della finestra «Dal listino» devono leggersi per intero
     await page.click('#bottomnav [data-view="lista"]');
     await page.click('[data-open="acorpo"]');
@@ -179,7 +180,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('dal listino: nessuna voce schiacciata o sovrapposta', pk.n > 60 && pk.traboccano === 0 && pk.sovrapposte === 0, JSON.stringify(pk));
     await page.click('[data-close="no"]');
     await page.click('[data-act="back"]');
-    await page.click('#bottomnav [data-view="impostazioni"]');
+    await page.locator('[data-view="impostazioni"]:visible').first().click();
     check('impostazioni: mostra la versione dell\'app', await page.isVisible('text=Versione'));
     check('listino Rimini: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
@@ -336,18 +337,18 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.click('#pagamenti [data-act="rStandard"]').catch(() => {});
+    await cantiere(page); await page.click('#pagamenti [data-act="rStandard"]').catch(() => {});
     await page.waitForTimeout(300);
     const imp = await page.$$eval('#pagamenti [data-r="importo"]', a => a.map(x => x.value)).catch(() => []);
     check('pagamenti: rate standard 30/40/30 sul totale', imp.join(' | ') === '1.410,09 | 1.880,12 | 1.410,09', imp.join(' | '));
     const sum0 = await page.textContent('#pg-sum').catch(() => '');
     check('pagamenti: da incassare tutto il totale', sum0.includes('Da incassare € 4.700,30'), sum0);
-    await page.click('#pagamenti [data-rata="0"] [data-act="rPagata"]').catch(() => {});
+    await cantiere(page); await page.click('#pagamenti [data-rata="0"] [data-act="rPagata"]').catch(() => {});
     await page.waitForTimeout(300);
     const sum1 = await page.textContent('#pg-sum').catch(() => '');
     check('pagamenti: segnata pagata → incassato e resto', sum1.includes('Incassato € 1.410,09') && sum1.includes('Da incassare € 3.290,21'), sum1);
     const ieri = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })();
-    await page.fill('#pagamenti [data-rata="1"] [data-r="scadenza"]', ieri).catch(() => {});
+    await cantiere(page); await page.fill('#pagamenti [data-rata="1"] [data-r="scadenza"]', ieri).catch(() => {});
     await page.waitForTimeout(900);
     await page.click('[data-act="back"]');
     await page.waitForTimeout(900);
@@ -431,7 +432,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('foto: eliminata', (await page.$$('#foto .ft')).length === 0);
     await aggiungi();
     await page.waitForSelector('#foto .ft img', { timeout: 15000 }).catch(() => {});
-    await page.click('[data-act="dup"]').catch(() => {});
+    await page.click('.ed-top [data-act="menu"]').catch(() => {}); await page.click('.menu [data-act="dup"]').catch(() => {});
     await page.waitForTimeout(600);
     check('foto: la copia del preventivo non ha foto', (await page.textContent('.ed-top h1')).includes('2026/') && !!(await page.$('#foto')) && (await page.$$('#foto .ft')).length === 0);
     const backup = async () => {
@@ -446,7 +447,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('foto: la copia di sicurezza contiene la foto', !!b1 && Array.isArray(b1.foto) && b1.foto.length === 1 && b1.foto[0].preventivoId === 'acorpo', b1 && JSON.stringify((b1.foto || []).map(f => f.preventivoId)));
     await page.locator('[data-view="lista"]:visible').first().click().catch(() => {});
     await page.click('[data-open="acorpo"]').catch(() => {});
-    await page.click('[data-act="del"]').catch(() => {});
+    await page.click('.ed-top [data-act="menu"]').catch(() => {}); await page.click('.menu [data-act="del"]').catch(() => {});
     await page.click('#modal [data-close="ok"]').catch(() => {});
     await page.waitForTimeout(500);
     const b2 = await backup();
@@ -510,8 +511,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     const ordine = await page.$$eval('#bottomnav [data-view]', a => a.map(x => x.dataset.view).join(','));
-    check('rilievi: «Misure» in basso tra Listino e Clienti', ordine === 'lista,agenda,listino,misure,clienti,impostazioni', ordine);
-    check('rilievi: «Misure» anche nel menu in alto', (await page.$$eval('.tabs [data-view]', a => a.map(x => x.dataset.view).join(','))) === 'lista,agenda,listino,misure,clienti,impostazioni');
+    check('rilievi: «Misure» in basso, dopo Agenda', ordine === 'lista,agenda,misure,listino,clienti', ordine);
+    check('rilievi: «Misure» anche nel menu in alto', (await page.$$eval('.tabs [data-view]', a => a.map(x => x.dataset.view).join(','))) === 'lista,agenda,misure,listino,clienti,impostazioni');
     await page.locator('[data-view="misure"]:visible').first().click().catch(() => {});
     await page.click('[data-act="mNew"]').catch(() => {});
     await page.waitForSelector('#rl-nome').catch(() => {});
@@ -568,6 +569,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('telefono piccolo: la quantità si legge (≥ 70 px)', q >= 70, q + ' px');
     const k = await page.$eval('[data-sez="0"] [data-voce="0"] [data-v="costo"]', e => Math.round(e.getBoundingClientRect().height));
     check('telefono piccolo: «Costo tuo» comodo da toccare (≥ 44 px)', k >= 44, k + ' px');
+    await cantiere(page);
     const d = await page.$eval('#pagamenti [data-rata="0"] [data-r="pagata"]', e => Math.round(e.getBoundingClientRect().width));
     check('telefono piccolo: la data «Pagata il» non è tagliata (≥ 130 px)', d >= 130, d + ' px');
     check('telefono piccolo: nessun errore', errors.length === 0, errors.join(' | '));
@@ -650,7 +652,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.click('[data-act="modello"]').catch(() => {});
+    await page.click('.ed-top [data-act="menu"]').catch(() => {}); await page.click('.menu [data-act="modello"]').catch(() => {});
     await page.fill('#md-nome', 'Bagno completo').catch(() => {});
     await page.click('#md-form [type="submit"]').catch(() => {});
     await page.waitForTimeout(400);
@@ -725,17 +727,17 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.click('#extra [data-act="xAdd"]').catch(() => {});
-    await page.fill('#extra [data-x="0"] [data-xv="desc"]', 'Spostamento termosifone').catch(() => {});
-    await page.selectOption('#extra [data-x="0"] [data-xv="um"]', 'a corpo').catch(() => {});
-    await page.fill('#extra [data-x="0"] [data-xv="prezzo"]', '300').catch(() => {});
+    await cantiere(page); await page.click('#extra [data-act="xAdd"]').catch(() => {});
+    await cantiere(page); await page.fill('#extra [data-x="0"] [data-xv="desc"]', 'Spostamento termosifone').catch(() => {});
+    await cantiere(page); await page.selectOption('#extra [data-x="0"] [data-xv="um"]', 'a corpo').catch(() => {});
+    await cantiere(page); await page.fill('#extra [data-x="0"] [data-xv="prezzo"]', '300').catch(() => {});
     await page.waitForTimeout(300);
     check('extra: si scrive anche se il preventivo è firmato (nessuna revisione chiesta)', !(await page.isVisible('#modal').catch(() => false)) && (await page.inputValue('#extra [data-x="0"] [data-xv="prezzo"]').catch(() => '')) === '300');
     check('extra: totale della variante con IVA', (await page.textContent('#extra [data-x="0"] .x-tot').catch(() => '')).includes('€ 330,00'));
     check('extra: totale con i lavori extra', (await page.textContent('#extra-tot').catch(() => '')).includes('€ 5.030,30'));
     check('extra: nei pagamenti «Da incassare» li conta', (await page.textContent('#pg-sum').catch(() => '')).includes('€ 5.030,30'));
     await page.waitForTimeout(700);
-    await page.click('#extra [data-x="0"] [data-act="xPdf"]').catch(() => {});
+    await cantiere(page); await page.click('#extra [data-x="0"] [data-act="xPdf"]').catch(() => {});
     await page.waitForSelector('#pv-actions:not([hidden])', { timeout: 30000 }).catch(() => {});
     check('extra: PDF della variante', /variante 1/i.test(await page.textContent('#preview .info b').catch(() => '')));
     await page.click('#pv-actions [data-act="firma"]').catch(() => {});
@@ -763,13 +765,13 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.click('#spese [data-act="spAdd"]').catch(() => {});
-    await page.fill('#spese [data-spi="0"] [data-sp="desc"]', 'Piastrelle').catch(() => {});
-    await page.fill('#spese [data-spi="0"] [data-sp="importo"]', '1200').catch(() => {});
-    await page.click('#spese [data-act="spAdd"]').catch(() => {});
-    await page.fill('#spese [data-spi="1"] [data-sp="desc"]', 'Manodopera 3 giorni').catch(() => {});
-    await page.selectOption('#spese [data-spi="1"] [data-sp="tipo"]', 'manodopera').catch(() => {});
-    await page.fill('#spese [data-spi="1"] [data-sp="importo"]', '1500').catch(() => {});
+    await cantiere(page); await page.click('#spese [data-act="spAdd"]').catch(() => {});
+    await cantiere(page); await page.fill('#spese [data-spi="0"] [data-sp="desc"]', 'Piastrelle').catch(() => {});
+    await cantiere(page); await page.fill('#spese [data-spi="0"] [data-sp="importo"]', '1200').catch(() => {});
+    await cantiere(page); await page.click('#spese [data-act="spAdd"]').catch(() => {});
+    await cantiere(page); await page.fill('#spese [data-spi="1"] [data-sp="desc"]', 'Manodopera 3 giorni').catch(() => {});
+    await cantiere(page); await page.selectOption('#spese [data-spi="1"] [data-sp="tipo"]', 'manodopera').catch(() => {});
+    await cantiere(page); await page.fill('#spese [data-spi="1"] [data-sp="importo"]', '1500').catch(() => {});
     await page.waitForTimeout(300);
     check('costi reali: si scrivono anche se il preventivo è firmato', !(await page.isVisible('#modal').catch(() => false)));
     const sum = await page.textContent('#sp-sum').catch(() => '');
@@ -847,19 +849,19 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.fill('#agenda [data-ag="inizio"]', '2026-11-27').catch(() => {});
+    await cantiere(page); await page.fill('#agenda [data-ag="inizio"]', '2026-11-27').catch(() => {});
     await page.waitForTimeout(300);
     check('agenda: nessuna revisione chiesta anche se firmato', !(await page.isVisible('#modal').catch(() => false)));
     check('agenda: giorni presi dai tempi di esecuzione', (await page.inputValue('#agenda [data-ag="giorni"]').catch(() => '')) === '6');
     check('agenda: fine prevista 04/12/2026', (await page.textContent('#ag-fine').catch(() => '')).includes('04/12/2026'));
     const sc = async i => page.inputValue(`#pagamenti [data-rata="${i}"] [data-r="scadenza"]`).catch(() => '?');
     check('agenda: rate senza scadenza prendono le date del cantiere', (await sc(0)) === '2026-11-20' && (await sc(1)) === '2026-12-01' && (await sc(2)) === '2026-12-04', [await sc(0), await sc(1), await sc(2)].join());
-    await page.click('#agenda [data-act="agSposta"][data-n="2"]').catch(() => {});
+    await cantiere(page); await page.click('#agenda [data-act="agSposta"][data-n="2"]').catch(() => {});
     await page.waitForTimeout(300);
     check('agenda: «+2» sposta l\'inizio di 2 giorni lavorativi', (await page.inputValue('#agenda [data-ag="inizio"]').catch(() => '')) === '2026-12-01' && (await page.textContent('#ag-fine').catch(() => '')).includes('09/12/2026'));
     check('agenda: la rata di fine lavori segue il cantiere', (await sc(2)) === '2026-12-09', await sc(2));
-    await page.fill('#agenda [data-ag="chi"]', 'Ardit e Luca').catch(() => {});
-    await page.fill('#agenda [data-ag="note"]', 'Chiavi dalla vicina').catch(() => {});
+    await cantiere(page); await page.fill('#agenda [data-ag="chi"]', 'Ardit e Luca').catch(() => {});
+    await cantiere(page); await page.fill('#agenda [data-ag="note"]', 'Chiavi dalla vicina').catch(() => {});
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#agenda [data-act="agIcs"]')]).catch(() => [null]);
     const ics = dl ? fs.readFileSync(await dl.path(), 'utf8') : '';
     check('agenda: file per il calendario del telefono', ics.includes('DTSTART;VALUE=DATE:20261201') && ics.includes('Ardit e Luca'), ics.slice(0, 120));
@@ -891,18 +893,18 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('agenda: riquadro in cima ai Preventivi', /1 cantiere in corso/.test(ban) && /1 (lavoro )?da programmare/.test(ban), ban);
     await page.click('#agenda-banner').catch(() => {});
     await page.waitForTimeout(300);
-    check('agenda: pagina della settimana', /Settimana dal/.test(await page.textContent('.ed-top h1').catch(() => '')));
+    check('agenda: pagina della settimana', /Settimana dal/.test(await page.textContent('#main h1').catch(() => '')));
     const txt = await page.textContent('#main').catch(() => '');
     check('agenda: cantiere in corso con giorno, chi e note', txt.includes('Rossi Mario') && / di 10/.test(txt) && txt.includes('Ardit e Luca') && txt.includes('Chiavi dalla vicina'), txt.slice(0, 200));
     check('agenda: nota passata non fatta in cima', (await page.textContent('#ag-indietro').catch(() => '')).includes('Ordinare il silicone'));
     check('agenda: «Da programmare» con il lavoro senza data', (await page.textContent('#ag-programma').catch(() => '')).includes('Neri Paolo') && !txt.includes('2026/053'));
-    const h1 = await page.textContent('.ed-top h1');
+    const h1 = await page.textContent('#main h1');
     await page.click('[data-act="agSucc"]').catch(() => {});
     await page.waitForTimeout(200);
-    const h2 = await page.textContent('.ed-top h1');
+    const h2 = await page.textContent('#main h1');
     await page.click('[data-act="agOggi"]').catch(() => {});
     await page.waitForTimeout(200);
-    check('agenda: frecce tra le settimane e «Oggi»', h1 !== h2 && (await page.textContent('.ed-top h1')) === h1, h1 + ' / ' + h2);
+    check('agenda: frecce tra le settimane e «Oggi»', h1 !== h2 && (await page.textContent('#main h1')) === h1, h1 + ' / ' + h2);
     await page.click('[data-act="agNota"]').catch(() => {});
     await page.waitForSelector('#an', { timeout: 3000 }).catch(() => {});
     await page.fill('#an-data', oggi).catch(() => {});
@@ -918,17 +920,17 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('agenda: «Metti la data» apre il preventivo sul riquadro del cantiere', await page.isVisible('#agenda [data-ag="inizio"]').catch(() => false));
     await page.click('.ed-top [data-act="back"]').catch(() => {});
     await page.waitForTimeout(500);
-    check('agenda: dal preventivo si torna all\'agenda', /Settimana dal/.test(await page.textContent('.ed-top h1').catch(() => '')));
-    // «indietro» in alto nella pagina Agenda
-    await page.click('.ed-top [data-act="back"]').catch(() => {});
+    check('agenda: dal preventivo si torna all\'agenda', /Settimana dal/.test(await page.textContent('#main h1').catch(() => '')));
+    // l'Agenda è una sezione: si torna ai Preventivi dalla barra in basso
+    await page.click('#bottomnav [data-view="lista"]').catch(() => {});
     await page.waitForTimeout(400);
-    check('agenda: il pulsante indietro della pagina torna ai Preventivi', /Preventivi/.test(await page.textContent('#main h1').catch(() => '')) && !!(await page.$('#agenda-banner')));
+    check('agenda: dalla barra in basso si torna ai Preventivi', /Preventivi/.test(await page.textContent('#main h1').catch(() => '')) && !!(await page.$('#agenda-banner')));
     // dall'agenda al preventivo, poi al logo: «Indietro» di Android non deve restare bloccato
     await page.click('#agenda-banner');
     await page.waitForTimeout(300);
     await page.click('[data-open="incorso"]').catch(() => {});
     await page.waitForTimeout(300);
-    await page.click('#brand').catch(() => {});
+    await page.evaluate(() => document.querySelector('#brand').click()).catch(() => {});
     await page.waitForTimeout(500);
     await page.goBack().catch(() => {});
     await page.waitForTimeout(500);
@@ -957,15 +959,16 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.click('#ag-programma [data-act="agNoAgenda"]').catch(() => {});
     await page.waitForTimeout(400);
     check('agenda: «Già fatto» toglie il lavoro vecchio da programmare', !(await page.textContent('#main').catch(() => '')).includes('Lavoro vecchio'));
-    await page.click('.ed-top [data-act="back"]').catch(() => {});
+    await page.click('#bottomnav [data-view="lista"]').catch(() => {});
     await page.waitForTimeout(400);
     const ban = await page.textContent('#agenda-banner').catch(() => '');
     check('agenda: riquadro presente anche se il prossimo cantiere è lontano', /prossimo inizio/i.test(ban), ban);
     await page.click('[data-open="lontano"]');
-    await page.click('#pagamenti [data-act="rStandard"]').catch(() => {});
+    await cantiere(page); await page.click('#pagamenti [data-act="rStandard"]').catch(() => {});
     await page.waitForTimeout(300);
     const fine = ag.fineLavori(ag.spostaLavorativi(d(0), 15), 5);
     check('agenda: rate standard create dopo le date prendono la scadenza', (await page.inputValue('#pagamenti [data-rata="1"] [data-r="scadenza"]').catch(() => '')) === fine);
+    await page.click('.seg [data-seg="prev"]').catch(() => {});
     await page.selectOption('#f-stato', 'bozza').catch(() => {});
     await page.waitForTimeout(200);
     check('agenda: se non è accettato lo dice', /non compare in agenda/i.test(await page.textContent('#agenda').catch(() => '')));
@@ -1064,12 +1067,12 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const s = seedBase(); s.user = { email: 'moglie@example.com' };
     const { page, ctx } = await open(browser, 'Pixel 7', s);
     await page.waitForSelector('[data-open]');
-    await page.click('#bottomnav [data-view="impostazioni"]');
+    await page.locator('[data-view="impostazioni"]:visible').first().click();
     check('familiare: non vede «Persone autorizzate»', !(await page.isVisible('text=Persone autorizzate')));
     await ctx.close();
     const o = await open(browser, 'Pixel 7', seedBase());
     await o.page.waitForSelector('[data-open]');
-    await o.page.click('#bottomnav [data-view="impostazioni"]');
+    await o.page.locator('[data-view="impostazioni"]:visible').first().click();
     check('titolare: vede «Persone autorizzate»', await o.page.isVisible('text=Persone autorizzate'));
     await o.page.fill('#pa-email', 'Figlio@Example.com');
     await o.page.click('[data-act="paAdd"]');
