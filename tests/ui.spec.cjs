@@ -994,6 +994,28 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 2zd. Tanti preventivi: i primi 60, «Mostra altri», la ricerca trova anche gli altri e non ridisegna la pagina
+  {
+    const s = seedBase();
+    s.preventivi = Array.from({ length: 150 }, (_, i) => ({ ...fx.acorpo, id: 'm' + i, numero: i + 1, cliente: { nome: 'Cliente ' + i } }));
+    const { page, ctx, errors } = await open(browser, 'Pixel 7', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    check('tanti: si vedono i primi 60', (await page.$$('#rows [data-open]')).length === 60, String((await page.$$('#rows [data-open]')).length));
+    await page.click('#rows [data-act="piuRighe"]').catch(() => {});
+    await page.waitForTimeout(200);
+    check('tanti: «Mostra altri» ne aggiunge 60', (await page.$$('#rows [data-open]')).length === 120);
+    await page.evaluate(() => { window.__summary = document.querySelector('.summary'); });
+    await page.fill('#q', 'Cliente 140');
+    await page.waitForTimeout(200);
+    const ids = await page.$$eval('#rows [data-open]', a => a.map(x => x.dataset.open));
+    check('tanti: la ricerca trova anche quelli non mostrati', ids.join() === 'm140', ids.join());
+    check('tanti: scrivendo nella ricerca il resto della pagina non si ridisegna', await page.evaluate(() => window.__summary === document.querySelector('.summary')));
+    check('tanti: il cursore resta nella ricerca', await page.evaluate(() => document.activeElement && document.activeElement.id === 'q'));
+    check('tanti: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2f. Da richiamare
   {
     const s = seedBase();

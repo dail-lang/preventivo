@@ -343,9 +343,6 @@ function renderLista(fromData) {
   const oggi = today();
   const richiamo = daRichiamare(all, oggi, Number(S.azienda.giorniRichiamo) || 10);
   const incassare = new Set(all.filter(p => daIncassare(p, oggi)).map(p => p.id));
-  const q = S.q.trim().toLowerCase();
-  let rows = sorted(all).filter(p => S.filter === 'tutti' || (S.filter === 'richiamare' ? richiamo.has(p.id) : S.filter === 'incassare' ? incassare.has(p.id) : p.stato === S.filter));
-  if (q) rows = rows.filter(p => [numStr(p), p.cliente?.nome, p.oggetto, p.cantiere].join(' ').toLowerCase().includes(q));
   const sum = (k, color, label, list, word) => `<button class="sum" data-filter="${k}" type="button" aria-pressed="${S.filter === k}"><span class="k"><i style="background:var(${color})"></i>${label}</span><span class="v">${fmtEur(sumOf(list))}</span><span class="c">${list.length} ${word(list.length)}</span></button>`;
   main.innerHTML = `
     <div class="head">
@@ -367,17 +364,25 @@ function renderLista(fromData) {
         ${[['tutti', 'Tutti'], ...STATI, ['richiamare', 'Da richiamare'], ['incassare', 'Da incassare']].map(([k, l]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}
       </div>
     </div>
-    <div class="list" id="rows">
-      ${!S.loaded.preventivi ? '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>' :
-        rows.length ? rows.map(p => rowHtml(p, dups.has(p.id), richiamo.has(p.id) ? oggi : null)).join('') :
-        all.length ? '<div class="empty"><h3>Nessun preventivo trovato</h3><p>Prova a cambiare la ricerca o il filtro.</p></div>' :
-        `<div class="empty"><h3>Ancora nessun preventivo</h3><p>Crea il primo: scegli le lavorazioni dal listino, l'app fa i conti e impagina il PDF da sola.</p><button class="btn primary" data-act="new" type="button">${IC.plus} Nuovo preventivo</button></div>`}
-    </div>`;
+    <div class="list" id="rows">${righeHtml({ all, dups, richiamo, incassare, oggi })}    </div>`;
   const qi = $('#q');
-  qi.addEventListener('input', () => { S.q = qi.value; renderLista(); });
+  // durante la ricerca si ridisegnano solo le righe: il resto della pagina e il cursore restano dove sono
+  qi.addEventListener('input', () => { S.q = qi.value; S.righe = 60; const r = $('#rows'); if (r) r.innerHTML = righeHtml({ all, dups, richiamo, incassare, oggi }); });
   if (keep !== null) { qi.focus(); try { qi.setSelectionRange(keep, keep); } catch (e) {} }
   bindInstall();
   if (!fromData) enter();
+}
+function righeHtml({ all, dups, richiamo, incassare, oggi }) {
+  if (!S.loaded.preventivi) return '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  const q = S.q.trim().toLowerCase();
+  let rows = sorted(all).filter(p => S.filter === 'tutti' || (S.filter === 'richiamare' ? richiamo.has(p.id) : S.filter === 'incassare' ? incassare.has(p.id) : p.stato === S.filter));
+  if (q) rows = rows.filter(p => [numStr(p), p.cliente?.nome, p.oggetto, p.cantiere].join(' ').toLowerCase().includes(q));
+  if (!rows.length) return all.length ? '<div class="empty"><h3>Nessun preventivo trovato</h3><p>Prova a cambiare la ricerca o il filtro.</p></div>'
+    : `<div class="empty"><h3>Ancora nessun preventivo</h3><p>Crea il primo: scegli le lavorazioni dal listino, l'app fa i conti e impagina il PDF da sola.</p><button class="btn primary" data-act="new" type="button">${IC.plus} Nuovo preventivo</button></div>`;
+  const quanti = S.righe || 60;
+  const altri = rows.length - quanti;
+  return rows.slice(0, quanti).map(p => rowHtml(p, dups.has(p.id), richiamo.has(p.id) ? oggi : null)).join('')
+    + (altri > 0 ? `<button class="piu-righe" type="button" data-act="piuRighe">Mostra altri ${Math.min(altri, 60)} <small>(${altri} in tutto)</small></button>` : '');
 }
 function rowHtml(p, dup, oggi, dentro) {
   const [sk, sl] = rowState(p);
@@ -406,7 +411,8 @@ function quando(p, oggi) {
   return `${p.richiamato ? 'richiamato' : 'inviato'} ${n === 1 ? '1 giorno' : n + ' giorni'} fa`;
 }
 
-const totaleDi = p => (Array.isArray(p.sezioni) ? calc(p).totale : Number(p.totale) || 0);
+const TOTALI = new WeakMap();
+const totaleDi = p => { let t = TOTALI.get(p); if (t === undefined) { t = Array.isArray(p.sezioni) ? calc(p).totale : Number(p.totale) || 0; TOTALI.set(p, t); } return t; };
 
 /* ---------- Nuovo / apri ---------- */
 function nuovoPreventivo(cliente) {
@@ -847,6 +853,7 @@ async function onAct(b) {
   if (S.view === 'editor' && p && p.firma && ATTI_CONTENUTO.includes(act)) { revisionePerModificare(); return; }
   if (act === 'new') { if (S.modelli.length) return scegliModello(); const np = nuovoPreventivo(); openEditor(np); saveCurrent(); return; }
   if (act === 'modelli') return scegliModello();
+  if (act === 'piuRighe') { S.righe = (S.righe || 60) + 60; const y = window.scrollY; renderLista(true); window.scrollTo(0, y); return; }
   if (act === 'agenda') return go('agenda');
   if (S.view === 'agenda' && (await onActAgenda(act, b))) return;
   if (act === 'lNew') return editListino(null);
@@ -1014,7 +1021,7 @@ document.addEventListener('click', e => {
   if (!$('#app') || $('#app').hidden) return;
   const vw = e.target.closest('#main [data-view]'); if (vw) { go(vw.dataset.view); return; }
   const filt = e.target.closest('#main [data-filter]');
-  if (filt && S.view === 'lista') { S.filter = S.filter === filt.dataset.filter && filt.classList.contains('sum') ? 'tutti' : filt.dataset.filter; renderLista(); return; }
+  if (filt && S.view === 'lista') { S.righe = 60; S.filter = S.filter === filt.dataset.filter && filt.classList.contains('sum') ? 'tutti' : filt.dataset.filter; renderLista(); return; }
   const open = e.target.closest('#main [data-open]');
   if (open) { const p = S.preventivi.find(x => x.id === open.dataset.open); if (p) { openEditor(p); if (open.dataset.agendaData) { mostraSeg('cant'); const ag = $('#agenda'); if (ag) { ag.hidden = false; ag.scrollIntoView({ block: 'start' }); const i = $('[data-ag="inizio"]', ag); if (i) i.focus({ preventScroll: true }); } } } return; }
   const rl = e.target.closest('#main [data-rl]'); if (rl) { const x = S.misure.find(i => i.id === rl.dataset.rl); if (x) apriRilievo(x); return; }
