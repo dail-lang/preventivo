@@ -399,11 +399,13 @@ function rowHtml(p, dup, oggi, dentro) {
       <button class="btn" type="button" data-act="richiamato" data-id="${esc(p.id)}">${IC.check} Richiamato</button>
     </div></div>`;
   }
+  const scad = p.rate && p.rate.length && p.stato !== 'rifiutato' && statoPagamenti(p, today()).scadute;
   return `<button class="row" type="button" data-open="${esc(p.id)}">
-    <span class="n">${esc(numStr(p))}${dup ? '<span class="dup">Numero già usato</span>' : ''}${p.rate && p.rate.length && p.stato !== 'rifiutato' && statoPagamenti(p, today()).scadute ? '<span class="scaduta">Rata scaduta</span>' : ''}</span>
+    <span class="dt${oggi ? ' tardi' : ''}">${esc(oggi ? quando(p, oggi) : fmtDate(p.data))}</span>
+    <span class="n">${esc(numStr(p))}${dup ? '<span class="dup">Numero già usato</span>' : ''}</span>
     <span class="who"><b>${esc(p.cliente?.nome || 'Cliente senza nome')}</b><span>${esc(p.oggetto || p.cantiere || 'Lavori da descrivere')}</span></span>
-    <span class="st"><span class="pill st-${sk}">${sl}</span></span>
-    <span class="amt">${fmtEur(totaleDi(p))}<small${oggi ? ' class="tardi"' : ''}>${esc(oggi ? quando(p, oggi) : fmtDate(p.data))}</small></span>
+    <span class="amt">${fmtEur(totaleDi(p))}</span>
+    <span class="st"><span class="pill st-${sk}">${sl}</span>${scad ? '<span class="scaduta">Rata scaduta</span>' : ''}</span>
   </button>`;
 }
 /** Lavoro con rate da incassare: accettato (o con un acconto già preso) e non ancora saldato. */
@@ -452,20 +454,14 @@ function saveCurrent() {
 function flushEditor() { if (saveTimer) saveCurrent(); }
 
 function voceHtml(v, si, vi, nv) {
+  const n = `${si + 1}.${vi + 1}`;
+  const menu = menuHtml([['vSave', 'Salva nel listino'], ...(vi > 0 ? [['vUp', 'Sposta su']] : []), ...(vi < nv - 1 ? [['vDown', 'Sposta giù']] : []), ['vDel', 'Elimina voce', true]]);
   return `<div class="voce" data-voce="${vi}">
-    <span class="vn">${si + 1}.${vi + 1}</span>
-    <div class="d"><span class="lbl">Descrizione</span><textarea class="in" rows="1" data-v="desc" enterkeyhint="next" placeholder="Es. Posa pavimento in gres porcellanato 60×60" aria-label="Descrizione voce ${si + 1}.${vi + 1}">${esc(v.desc)}</textarea></div>
+    <div class="vtop"><span class="vn">${n}</span><div class="imp"><span class="lbl">Importo</span><span class="iv">—</span></div>${menu}</div>
+    <div class="d"><span class="lbl">Descrizione</span><textarea class="in" rows="1" data-v="desc" enterkeyhint="next" placeholder="Descrizione del lavoro, es. Posa pavimento in gres 60×60" aria-label="Descrizione voce ${n}">${esc(v.desc)}</textarea></div>
     <div class="u"><span class="lbl">U.M.</span><select class="in" data-v="um" aria-label="Unità di misura">${opt(UM.map(u => [u, u]), v.um)}</select></div>
-    <div class="q"><span class="lbl">Quantità</span><div class="qbox"><input class="in r" data-v="qta" inputmode="decimal" enterkeyhint="next" placeholder="${v.um === 'a corpo' ? '1' : 'es. 3,5*4'}" value="${esc(v.qta)}" aria-label="Quantità"><button class="icon-btn mis" type="button" data-act="vMisure" aria-label="Calcola dalle misure della stanza" title="Calcola dalle misure della stanza">${IC.metro}<span>Misure</span></button></div><span class="calc"></span></div>
-    <div class="p"><span class="lbl">Prezzo €</span><input class="in r" data-v="prezzo" inputmode="decimal" enterkeyhint="done" placeholder="0,00" value="${esc(v.prezzo)}" aria-label="Prezzo unitario"><span class="calc"></span></div>
-    <div class="imp"><span class="lbl">Importo</span><span class="iv">—</span></div>
-    <div class="vc"><label><span>Costo tuo €</span><input class="in r" data-v="costo" inputmode="decimal" enterkeyhint="done" placeholder="facoltativo" value="${esc(v.costo ?? '')}" aria-label="Costo unitario (non va nel PDF)"></label><span class="mg"></span></div>
-    <div class="tools">
-      <button class="icon-btn" type="button" data-act="vSave" aria-label="Salva nel listino">${IC.star}</button>
-      <button class="icon-btn" type="button" data-act="vUp" aria-label="Sposta su"${vi === 0 ? ' disabled' : ''}>${IC.up}</button>
-      <button class="icon-btn" type="button" data-act="vDown" aria-label="Sposta giù"${vi === nv - 1 ? ' disabled' : ''}>${IC.down}</button>
-      <button class="icon-btn del" type="button" data-act="vDel" aria-label="Elimina voce">${IC.trash}</button>
-    </div>
+    <div class="p"><span class="lbl">Prezzo €</span><input class="in r" data-v="prezzo" inputmode="decimal" enterkeyhint="next" placeholder="0,00" value="${esc(v.prezzo)}" aria-label="Prezzo unitario"><span class="calc"></span></div>
+    <div class="q"><span class="lbl">Quantità</span><div class="qbox"><input class="in r" data-v="qta" inputmode="decimal" enterkeyhint="done" placeholder="${v.um === 'a corpo' ? '1' : 'es. 3,5*4'}" value="${esc(v.qta)}" aria-label="Quantità"><button class="icon-btn mis" type="button" data-act="vMisure" aria-label="Calcola dalle misure della stanza" title="Calcola dalle misure della stanza">${IC.metro}<span>Misure</span></button></div><span class="calc"></span></div>
   </div>`;
 }
 function sezHtml(s, si, n) {
@@ -480,7 +476,7 @@ function sezHtml(s, si, n) {
         <button class="icon-btn del" type="button" data-act="sDel" aria-label="Elimina sezione">${IC.trash}</button>
       </span>
     </div>
-    <div class="vhead"><span>N.</span><span>Descrizione</span><span>U.M.</span><span class="r">Quantità</span><span class="r">Prezzo €</span><span class="r">Importo</span><span></span></div>
+    <div class="vhead"><span class="vn">N.</span><span class="d">Descrizione</span><span class="u">U.M.</span><span class="p r">Prezzo €</span><span class="q r">Quantità</span><span class="imp r">Importo</span><span class="m"></span></div>
     ${s.voci.map((v, vi) => voceHtml(v, si, vi, s.voci.length)).join('')}
     <div class="sez-f">
       <button class="btn" type="button" data-act="vAdd">${IC.plus} Voce</button>
@@ -627,7 +623,6 @@ function renderEditor() {
     <div class="t sm" id="t-sc-w"><span>Sconto</span><b id="t-sc">—</b></div>
     <div class="t mid"><span>Imponibile</span><b id="t-imp">—</b></div>
     <div class="t iva"><span id="t-ival">IVA</span><b id="t-iva">—</b></div>
-    <div class="t marg" id="t-marg-w" hidden><span id="t-marg-l">Margine</span><b id="t-marg">—</b></div>
     <div class="t big"><span>Totale</span><b id="t-tot">—</b></div>
     <button class="btn primary" type="button" data-act="preview" aria-label="Anteprima e PDF">${IC.doc}<span class="pdf-l">PDF</span></button>
   </div></div>`;
@@ -677,7 +672,7 @@ function updateTotals() {
     $$('.voce', sEl).forEach(vEl => {
       const vi = +vEl.dataset.voce; const v = p.sezioni[si].voci[vi]; const cv = cs.voci[vi]; if (!v || !cv) return;
       $('.iv', vEl).textContent = (isFinite(cv.q) && isFinite(cv.pr)) ? fmtEur(cv.imp) : '—';
-      const [qc, pc] = $$('.calc', vEl);
+      const qc = $('.q .calc', vEl), pc = $('.p .calc', vEl);
       const show = (el, raw, val) => {
         const r = String(raw ?? '').trim();
         if (!r) { el.textContent = ''; el.classList.remove('bad'); return; }
@@ -1680,7 +1675,7 @@ function speseSumHtml(p) {
   const t = TIPI_SPESA.filter(([k]) => c.perTipo[k]).map(([k, l]) => `${l.toLowerCase()} ${fmtEur(c.perTipo[k])}`).join(', ');
   return `<span>Ricavo senza IVA <b>${fmtEur(c.ricavo)}</b></span><span>Spese <b>${fmtEur(c.costi)}</b>${t ? ` (${t})` : ''}</span>`
     + `<span class="${c.margine < 0 ? 'neg' : 'pos'}">Margine reale <b>${fmtEur(c.margine)} · ${fmtNum(c.perc, 1)}%</b></span>`
-    + (c.previsto ? `<span>Previsto dai costi delle voci <b>${fmtEur(c.previsto.margine)} · ${fmtNum(c.previsto.perc, 1)}%</b></span>` : '');
+;
 }
 function aggiornaSpese() { const el = $('#sp-sum'); if (el && S.current) el.innerHTML = speseSumHtml(S.current); }
 function ridisegnaSpese() { const l = $('#sp-list'); if (l && S.current) l.innerHTML = (S.current.spese || []).map(spesaHtml).join(''); aggiornaSpese(); }
@@ -1829,7 +1824,6 @@ function editListino(x) {
       <div class="grid">
         <label class="field"><span>Unità di misura</span><select class="in" id="lf-u">${opt(UM.map(u => [u, u]), x.um)}</select></label>
         <label class="field"><span>Prezzo (€)</span><input class="in" id="lf-p" inputmode="decimal" value="${esc(String(x.prezzo ?? '').replace('.', ','))}"></label>
-        <label class="field"><span>Costo tuo (€, facoltativo)</span><input class="in" id="lf-k" inputmode="decimal" placeholder="non va nel PDF" value="${esc(String(x.costo ?? '').replace('.', ','))}"></label>
       </div>
       <label class="field"><span>Categoria</span><input class="in" id="lf-c" list="lf-cats" value="${esc(x.categoria)}" placeholder="Es. Tinteggiatura"><datalist id="lf-cats">${cats.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist></label>
     </div>
@@ -1840,11 +1834,8 @@ function editListino(x) {
     const desc = $('#lf-d').value.trim(); if (!desc) { toast('Scrivi la descrizione'); return; }
     const pr = num($('#lf-p').value);
     if ($('#lf-p').value.trim() && !isFinite(pr)) { toast('Controlla il prezzo'); return; }
-    const kr = $('#lf-k').value.trim(); const k = num(kr);
-    if (kr && !isFinite(k)) { toast('Controlla il costo'); return; }
     const dati = { ...(isNew ? {} : x), desc, um: $('#lf-u').value, prezzo: isFinite(pr) ? round2(pr) : 0, categoria: $('#lf-c').value.trim() || 'Varie' };
     delete dati.id;
-    if (kr) dati.costo = round2(k); else delete dati.costo;
     write('listino', isNew ? uid() : x.id, dati);
     closeModal(true); toast('Listino aggiornato');
   });

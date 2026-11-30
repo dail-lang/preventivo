@@ -303,29 +303,59 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
-  // 2h. Margine (costi interni)
+  // 2g2. Riga in elenco: data in alto a sinistra, numero in alto a destra, stato sotto il prezzo
+  for (const dev of ['iPhone 13', 'Desktop Chrome']) {
+    const s = seedBase();
+    const ap = JSON.parse(JSON.stringify(fx.appartamento)); ap.stato = 'bozza'; ap.data = '2026-11-12'; s.preventivi = [ap];
+    const { page, ctx, errors } = await open(browser, dev, s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    const r = await page.$eval(`[data-open="${ap.id}"]`, row => {
+      const b = k => { const e = row.querySelector(k); if (!e) return null; const q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom, x: e.textContent.trim() }; };
+      const q = row.getBoundingClientRect();
+      return { row: { l: q.left, r: q.right, t: q.top }, dt: b('.dt'), n: b('.n'), amt: b('.amt'), st: b('.st') };
+    });
+    const ok = r.dt && r.n && r.amt && r.st;
+    check(dev + ': riga, data in alto a sinistra', ok && r.dt.x === '12/11/2026' && r.dt.l - r.row.l < 24 && r.dt.t < r.amt.t, JSON.stringify(r.dt));
+    check(dev + ': riga, numero in alto a destra', ok && r.row.r - r.n.r < 24 && Math.abs(r.n.t - r.dt.t) < 8, JSON.stringify(r.n));
+    check(dev + ': riga, stato sotto il prezzo a destra', ok && /bozza/i.test(r.st.x) && r.st.t >= r.amt.b - 2 && Math.abs(r.st.r - r.amt.r) < 4, JSON.stringify([r.amt, r.st]));
+    check(dev + ': riga, la data non è ripetuta sotto il prezzo', ok && !r.amt.x.includes('12/11/2026'), r.amt && r.amt.x);
+    check(dev + ': riga, nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2h. Voce compatta, senza costo né margine (scelta A del titolare)
   {
     const s = seedBase();
     s.listino = [{ id: 'l1', categoria: 'Tinteggiatura', desc: 'Tinteggiatura pareti, due mani', um: 'mq', prezzo: 8, costo: 5 }];
-    const { page, ctx, errors } = await open(browser, 'Pixel 7', s);
+    const ap = JSON.parse(JSON.stringify(fx.appartamento)); ap.sezioni[0].voci[0].costo = '11';
+    ap.sezioni[0].voci[0].desc = 'Levigatura del pavimento esistente tramite macchinario con disco abrasivo, necessario per una migliore aderenza del nuovo pavimento';
+    s.preventivi = [ap];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13', s);
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
-    await page.click('[data-open="acorpo"]');
-    check('margine: nessun margine senza costi', await page.isHidden('#t-marg-w').catch(() => false));
-    const costo = '[data-sez="0"] [data-voce="0"] [data-v="costo"]';
-    await page.fill(costo, '3000').catch(() => {});
+    await page.click(`[data-open="${ap.id}"]`);
     await page.waitForTimeout(300);
-    const vm = await page.textContent('[data-sez="0"] [data-voce="0"] .mg').catch(() => '');
-    check('margine: sulla voce «margine € 1.273,00 (29,8%)»', vm.includes('margine € 1.273,00 (29,8%)'), vm);
-    check('margine: nella barra dei totali', (await page.isVisible('#t-marg-w').catch(() => false)) && (await page.textContent('#t-marg').catch(() => '')).includes('€ 1.273,00'));
-    // dal listino si copia anche il costo
-    await page.click('[data-sez="0"] [data-act="vAdd"]').catch(() => {});
-    const d1 = '[data-sez="0"] [data-voce="1"] [data-v="desc"]';
-    await page.fill(d1, 'tinteg').catch(() => {});
-    await page.click('[data-sugg]').catch(() => {});
-    await page.waitForTimeout(300);
-    check('margine: il suggerimento dal listino copia il costo', (await page.inputValue('[data-sez="0"] [data-voce="1"] [data-v="costo"]').catch(() => '')) === '5');
-    check('margine: nessun errore', errors.length === 0, errors.join(' | '));
+    const v = '[data-sez="0"] [data-voce="0"]';
+    check('voce: niente «Costo tuo»', !(await page.$('#main [data-v="costo"]')) && !/Costo tuo/.test(await page.textContent('#main')));
+    check('voce: niente margine nella barra del totale', !(await page.$('#t-marg-w')));
+    const h = await page.$eval(v, e => Math.round(e.getBoundingClientRect().height));
+    check('voce: compatta (una voce lunga ≤ 270 px, prima era una schermata)', h <= 270, h + ' px');
+    const x = await page.$eval(v, e => ['u', 'p', 'q'].map(k => Math.round(e.querySelector('.' + k).getBoundingClientRect().left)));
+    check('voce: ordine U.M., Prezzo, Quantità', x[0] < x[1] && x[1] < x[2], x.join(' < '));
+    check('voce: importo in alto accanto al numero', await page.$eval(v, e => Math.abs(e.querySelector('.vn').getBoundingClientRect().top - e.querySelector('.imp').getBoundingClientRect().top) < 16));
+    await page.click(`${v} [data-act="menu"]`).catch(() => {});
+    const menu = await page.$$eval(`${v} .menu button`, a => a.map(b => b.dataset.act).join(',')).catch(() => '');
+    check('voce: listino, su, giù ed elimina nel menu «⋯»', menu === 'vSave,vDown,vDel', menu);
+    await page.click(`${v} .menu [data-act="vDown"]`).catch(() => {});
+    await page.waitForTimeout(200);
+    check('voce: «Giù» dal menu sposta la voce', (await page.inputValue('[data-sez="0"] [data-voce="1"] [data-v="desc"]')).startsWith('Levigatura'));
+    // dal listino: niente costo da compilare
+    await page.click('.ed-top [data-act="back"]'); await page.waitForTimeout(400);
+    await page.click('#bottomnav [data-view="listino"]'); await page.click('.head [data-act="lNew"]').catch(() => {});
+    await page.waitForSelector('#lf').catch(() => {});
+    check('listino: niente campo costo', !(await page.$('#lf-k')));
+    check('voce: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 
@@ -568,8 +598,6 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.click(`[data-open="${ap.id}"]`);
     const q = await page.$eval('[data-sez="0"] [data-voce="0"] [data-v="qta"]', e => Math.round(e.getBoundingClientRect().width));
     check('telefono piccolo: la quantità si legge (≥ 70 px)', q >= 70, q + ' px');
-    const k = await page.$eval('[data-sez="0"] [data-voce="0"] [data-v="costo"]', e => Math.round(e.getBoundingClientRect().height));
-    check('telefono piccolo: «Costo tuo» comodo da toccare (≥ 44 px)', k >= 44, k + ' px');
     await cantiere(page);
     const d = await page.$eval('#pagamenti [data-rata="0"] [data-r="pagata"]', e => Math.round(e.getBoundingClientRect().width));
     check('telefono piccolo: la data «Pagata il» non è tagliata (≥ 130 px)', d >= 130, d + ' px');
@@ -776,7 +804,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.waitForTimeout(300);
     check('costi reali: si scrivono anche se il preventivo è firmato', !(await page.isVisible('#modal').catch(() => false)));
     const sum = await page.textContent('#sp-sum').catch(() => '');
-    check('costi reali: spese, margine reale e previsto', sum.includes('€ 2.700,00') && sum.includes('€ 1.573,00') && sum.includes('36,8%') && sum.includes('€ 1.273,00'), sum);
+    check('costi reali: spese e margine reale (niente «previsto» dai costi delle voci)', sum.includes('€ 2.700,00') && sum.includes('€ 1.573,00') && sum.includes('36,8%') && !/Previsto/.test(sum), sum);
     await page.waitForTimeout(800);
     await page.click('.ed-top [data-act="back"]'); await page.waitForTimeout(500);
     await page.click('[data-open="acorpo"]'); await page.waitForTimeout(300);
