@@ -205,7 +205,9 @@ export function buildDoc(p, a, logoB64) {
   })).filter(x => x.voci.length);
   const multi = usate.length > 1;
   const showN = usate.reduce((t, x) => t + x.voci.length, 0) > 1;
+  const senzaQta = v => !String(v.qta ?? '').trim();
   const qtaLabel = (v, cv) => {
+    if (senzaQta(v)) return v.um === 'a corpo' ? 'A corpo' : '';
     if (v.um === 'a corpo' && (!isFinite(cv.q) || cv.q === 1)) return 'A corpo';
     if (!isFinite(cv.q)) return '';
     return v.um ? `${fmtNum(cv.q)} ${v.um}` : fmtNum(cv.q);
@@ -237,7 +239,7 @@ export function buildDoc(p, a, logoB64) {
         { text: (v.desc || '').trim(), fontSize: 9, lineHeight: 1.3 },
         { text: qtaLabel(v, cv), fontSize: 9, alignment: 'center' },
         ...(withPrices ? [
-          { text: isFinite(cv.pr) ? fmtEur(cv.pr) : '', fontSize: 9, alignment: 'right' },
+          { text: !senzaQta(v) && isFinite(cv.pr) ? fmtEur(cv.pr) : '', fontSize: 9, alignment: 'right' }, // senza quantità: la cifra va solo in «Importo»
           { text: fmtEur(cv.imp), fontSize: 9, alignment: 'right', bold: true }
         ] : [])
       ]);
@@ -287,16 +289,7 @@ export function buildDoc(p, a, logoB64) {
     ]
   };
   let left = { width: '*', text: '' };
-  if (multi && mode !== 'totale') {
-    left = { width: '*', margin: [0, 0, 32, 0], stack: [
-      label('Riepilogo lavori'),
-      { table: { widths: [14, '*', 'auto'], body: usate.map(({ s, cs }, k) => [
-        { text: String(k + 1), fontSize: 8.2, color: C.soft },
-        { text: s.titolo || 'Lavori', fontSize: 8.6 },
-        { text: fmtEur(cs.tot), fontSize: 8.6, alignment: 'right' }
-      ]) }, layout: { hLineWidth: (i, node) => (i === 0 || i === node.table.body.length ? 0 : 0.4), hLineColor: () => C.line, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 4, paddingTop: () => 3.5, paddingBottom: () => 3.5 } }
-    ] };
-  }
+  // niente «Riepilogo lavori» in fondo: le sezioni hanno già il loro totale
   content.push({ unbreakable: true, columns: [left, totBlock], margin: [0, 4, 0, 22] });
 
   // Condizioni (solo se compilate) e firme (se attive in Impostazioni)

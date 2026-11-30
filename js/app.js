@@ -1006,8 +1006,15 @@ async function onAct(b) {
     case 'sUp': if (si > 0) { [sez[si - 1], sez[si]] = [sez[si], sez[si - 1]]; rerender(); } break;
     case 'sDown': if (si < sez.length - 1) { [sez[si + 1], sez[si]] = [sez[si], sez[si + 1]]; rerender(); } break;
     case 'sDel': {
-      const s = sez[si]; const full = s.voci.some(v => v.desc || v.prezzo || v.qta);
-      if (!full || await confirmBox('Eliminare la sezione «' + (s.titolo || 'senza titolo') + '»?', 'Vengono eliminate anche le sue ' + s.voci.length + ' voci.', 'Elimina sezione')) { sez.splice(si, 1); rerender(); }
+      const s = sez[si]; const piene = s.voci.filter(v => v.desc || v.prezzo || v.qta);
+      if (!piene.length) { sez.splice(si, 1); if (!sez.length) sez.push({ id: uid(), titolo: '', voci: [{ id: uid(), desc: '', um: 'mq', qta: '', prezzo: '' }] }); rerender(); break; }
+      const dove = sez.length > 1 ? (si > 0 ? si - 1 : si + 1) : -1;
+      const nomeDove = dove >= 0 ? (sez[dove].titolo || 'sezione ' + (dove + 1)) : '';
+      const scelta = await sceltaBox('Eliminare la sezione «' + (s.titolo || 'senza titolo') + '»?',
+        `Ha ${piene.length} ${piene.length === 1 ? 'voce' : 'voci'}. Puoi tenerle: ${dove >= 0 ? `passano nella sezione «${nomeDove}»` : 'resta solo il titolo da togliere'}.`,
+        [['tieni', 'Tieni le voci'], ['tutto', 'Elimina tutto', true]]);
+      if (scelta === 'tieni') { if (dove >= 0) { sez[dove].voci.push(...s.voci.filter(v => v.desc || v.prezzo || v.qta)); sez.splice(si, 1); } else s.titolo = ''; rerender(); toast(dove >= 0 ? `Voci spostate in «${nomeDove}»` : 'Titolo della sezione tolto'); }
+      if (scelta === 'tutto') { sez.splice(si, 1); if (!sez.length) sez.push({ id: uid(), titolo: '', voci: [{ id: uid(), desc: '', um: 'mq', qta: '', prezzo: '' }] }); rerender(); }
       break;
     }
     case 'vAdd': sez[si].voci.push({ id: uid(), desc: '', um: 'mq', qta: '', prezzo: '' }); rerender(`[data-sez="${si}"] [data-voce="${sez[si].voci.length - 1}"] textarea`); break;
@@ -1078,6 +1085,17 @@ function closeModal(val, fromBack) {
 }
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(false); const b = e.target.closest('[data-close]'); if (b) closeModal(b.dataset.close === 'ok'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(false); });
+/** Conferma con più scelte: risolve con la chiave della scelta, o null con «Annulla». */
+function sceltaBox(title, text, scelte) {
+  return new Promise(res => {
+    openModal(`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sb-t" style="width:min(460px,100%)">
+      <div class="sheet-h"><h2 id="sb-t">${esc(title)}</h2></div>
+      <div class="sheet-b"><p style="margin:0;color:var(--ink-soft)">${esc(text)}</p></div>
+      <div class="sheet-f scelte">${scelte.map(([k, l, rosso]) => `<button class="btn${rosso ? '' : ' primary'}" type="button" data-scelta="${k}"${rosso ? ' style="color:var(--bad)"' : ''}>${esc(l)}</button>`).join('')}<button class="btn" type="button" data-close="no" autofocus>Annulla</button></div>
+    </div>`, () => res(null));
+    modal.querySelectorAll('[data-scelta]').forEach(b => b.onclick = () => { const k = b.dataset.scelta; modalClose = null; closeModal(true); res(k); });
+  });
+}
 function confirmBox(title, text, ok) {
   const rosso = /elimina|togli/i.test(ok) ? ' style="background:var(--bad);border-color:var(--bad);color:#fff"' : '';
   return new Promise(res => openModal(`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cb-t" style="width:min(440px,100%)">

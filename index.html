@@ -560,6 +560,8 @@ select.in { appearance: none; -webkit-appearance: none; background-image: linear
 .sheet-b.fisso { flex: none; overflow: visible; }
 .sheet-f { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px 16px; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
 .sheet-f .left { margin-right: auto; }
+.sheet-f.scelte { flex-direction: column; align-items: stretch; }
+.sheet-f.scelte .btn { width: 100%; }
 @media (max-width: 719px) { .sheet-f .btn { flex: 1 1 auto; } .sheet-f .left { flex-basis: 100%; order: 3; } }
 .pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line-soft); border-radius: 10px; background: none; text-align: left; cursor: pointer; width: 100%; min-height: 56px; transition: background var(--fast) var(--ease); }
 .pick:active, .pick.added { border-color: var(--blue); background: var(--blue-tint); }

@@ -56,7 +56,7 @@ export const isExpr = s => /[+*/x×()]|\d\s*-\s*\d/.test(String(s || '').replace
 
 export function qtaOf(v) {
   const raw = String(v.qta ?? '').trim();
-  if (!raw && v.um === 'a corpo') return 1;
+  if (!raw) return 1; // senza quantità la cifra scritta è l'importo della voce
   return num(raw);
 }
 

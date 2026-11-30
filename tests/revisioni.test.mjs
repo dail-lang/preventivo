@@ -146,3 +146,19 @@ test('costi reali: margine vero sul ricavo senza IVA (anche varianti), confronto
   assert.equal(consuntivo({ ...base() }).previsto, null);
   assert.ok(!JSON.stringify(buildDoc(p, { ragione: 'X' }, null)).includes('Piastrelle'));
 });
+
+test('PDF: voce senza quantità con la cifra solo in «Importo»; niente «Riepilogo lavori»', () => {
+  const p = { ...base(), sezioni: [
+    { id: 's1', titolo: 'Demolizioni', voci: [{ id: 'a', desc: 'Smontaggio caldaia vecchia', um: 'a corpo', qta: '', prezzo: '500' }, { id: 'b', desc: 'Demolizione pavimento', um: 'mq', qta: '10', prezzo: '16' }] },
+    { id: 's2', titolo: 'Impianti', voci: [{ id: 'c', desc: 'Sistemazione scarichi', um: 'mq', qta: '', prezzo: '300' }] }
+  ] };
+  const dd = buildDoc(p, { ragione: 'X' }, null);
+  const righe = []; (function giro(n) { if (Array.isArray(n)) { if (n.some(c => c && c.text === 'Smontaggio caldaia vecchia' || c && c.text === 'Sistemazione scarichi' || c && c.text === 'Demolizione pavimento')) righe.push(n); n.forEach(giro); } else if (n && typeof n === 'object') Object.values(n).forEach(giro); })(dd.content);
+  const riga = d => righe.find(r => r.some(c => c.text === d)).map(c => c.text);
+  const r1 = riga('Smontaggio caldaia vecchia'), r2 = riga('Sistemazione scarichi'), r3 = riga('Demolizione pavimento');
+  assert.equal(r1[r1.length - 2], '', 'prezzo vuoto');
+  assert.equal(r1[r1.length - 1], '€ 500,00', 'cifra in importo');
+  assert.equal(r2[r2.length - 2], ''); assert.equal(r2[r2.length - 1], '€ 300,00');
+  assert.equal(r3[r3.length - 2], '€ 16,00', 'con la quantità il prezzo resta');
+  assert.ok(!JSON.stringify(dd).includes('RIEPILOGO LAVORI'));
+});

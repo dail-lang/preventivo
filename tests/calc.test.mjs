@@ -16,7 +16,7 @@ test('num: espressioni con virgola e operatori', () => {
 
 test('qtaOf: a corpo vuoto vale 1', () => {
   assert.equal(qtaOf({ um: 'a corpo', qta: '' }), 1);
-  assert.ok(Number.isNaN(qtaOf({ um: 'mq', qta: '' })));
+  assert.equal(qtaOf({ um: 'mq', qta: '' }), 1, 'senza quantità la cifra è l\'importo della voce');
 });
 
 test('calc: preventivo a corpo', () => {
@@ -192,4 +192,10 @@ test('num: «1.200» e «12.500» sono migliaia (come si scrive in Italia), «2.
   assert.equal(num('1.25'), 1.25);
   assert.equal(num('0.800'), 0.8, 'uno zero davanti non è una migliaia');
   assert.equal(num('3*1.200'), 3600);
+});
+
+test('voce senza quantità: la cifra scritta è l\'importo e conta nel totale', () => {
+  const c = calc({ iva: 0, sezioni: [{ voci: [{ um: 'mq', qta: '', prezzo: '500' }, { um: 'mq', qta: '2', prezzo: '10' }] }] });
+  assert.equal(c.sez[0].voci[0].imp, 500);
+  assert.equal(c.totale, 520);
 });

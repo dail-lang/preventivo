@@ -1112,6 +1112,29 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 2zh. Eliminare una sezione tenendo le voci
+  {
+    const s = seedBase();
+    const ap = JSON.parse(JSON.stringify(fx.appartamento)); s.preventivi = [ap];
+    const n0 = ap.sezioni[0].voci.length, n1 = ap.sezioni[1].voci.length, ns = ap.sezioni.length;
+    const { page, ctx, errors } = await open(browser, 'Pixel 7', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    await page.click(`[data-open="${ap.id}"]`);
+    await page.click('[data-sez="1"] .sez-h [data-act="sDel"]').catch(() => {});
+    const t = await page.textContent('#modal').catch(() => '');
+    check('sezione: tre scelte, Annulla, Tieni le voci, Elimina tutto', /Annulla/.test(t) && /Tieni le voci/.test(t) && /Elimina tutto/.test(t), t.slice(0, 200));
+    await page.click('#modal [data-scelta="tieni"]').catch(() => {});
+    await page.waitForTimeout(300);
+    check('sezione: tenendo le voci la sezione sparisce e le voci passano a quella sopra', (await page.$$('#sezioni .sez')).length === ns - 1 && (await page.$$('[data-sez="0"] .voce')).length === n0 + n1);
+    await page.click('[data-sez="1"] .sez-h [data-act="sDel"]').catch(() => {});
+    await page.click('#modal [data-scelta="tutto"]').catch(() => {});
+    await page.waitForTimeout(300);
+    check('sezione: «Elimina tutto» toglie sezione e voci', (await page.$$('#sezioni .sez')).length === ns - 2 && (await page.$$('[data-sez="0"] .voce')).length === n0 + n1);
+    check('sezione: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2f. Da richiamare
   {
     const s = seedBase();

@@ -108,7 +108,7 @@ async function makePdf(browser, libs, p, opts = {}) {
     if (name === 'appartamento') {
       check('appartamento: almeno 2 pagine', r.pages >= 2, r.pages + ' pagine');
       for (const s of p.sezioni) check(`appartamento: sezione ${s.titolo}`, has(r.text, s.titolo, true));
-      check('appartamento: riepilogo', has(r.text, 'riepilogo', true));
+      check('appartamento: niente riepilogo in fondo', !has(r.text, 'riepilogo', true));
       check('appartamento: sconto 5%', has(r.text, 'Sconto 5%'));
       check('appartamento: numero voce 1.1', /\b1\.1\b/.test(r.text));
       check('appartamento: niente costi né margine nel PDF', !has(r.text, 'costo', true) && !has(r.text, 'margine', true) && !has(r.text, '7.777,77') && !has(r.text, '7777'));
