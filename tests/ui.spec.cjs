@@ -89,7 +89,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
 
     await page.click('[data-act="new"]');
     await page.waitForSelector('#sezioni textarea');
-    check(`${device}: nell'editor la barra in basso lascia posto ai totali`, !(await page.isVisible('#bottomnav')) && await page.isVisible('.totbar'));
+    check(`${device}: nell'editor niente barre in basso, il PDF è in alto`, !(await page.isVisible('#bottomnav')) && !(await page.$('.totbar')) && await page.isVisible('.ed-top [data-act="preview"]'));
     await page.fill('#sezioni textarea', 'Tinteggiatura soggiorno');
     await page.fill('#sezioni [data-v="qta"]', '3*4');
     await page.fill('#sezioni [data-v="prezzo"]', '10');
@@ -116,10 +116,10 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.waitForSelector('#pk-q');
     await page.goBack();
     await page.waitForTimeout(300);
-    check('indietro: chiude la finestra del listino e resta nel preventivo', !(await page.isVisible('#pk-q')) && await page.isVisible('.totbar'));
+    check('indietro: chiude la finestra del listino e resta nel preventivo', !(await page.isVisible('#pk-q')) && await page.isVisible('.ed-top'));
     await page.goBack();
     await page.waitForTimeout(300);
-    check('indietro: dal preventivo torna all\'elenco', await page.isVisible('[data-open="acorpo"]') && !(await page.isVisible('.totbar')));
+    check('indietro: dal preventivo torna all\'elenco', await page.isVisible('[data-open="acorpo"]') && !(await page.isVisible('.ed-top')));
     await page.click('[data-open="acorpo"]');
     await page.click('[data-act="back"]');
     await page.waitForTimeout(300);
@@ -128,13 +128,13 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.click('#bottomnav [data-view="clienti"]');
     await page.click('[data-cl="c1"]');
     await page.click('#cf-new');
-    await page.waitForSelector('.totbar');
+    await page.waitForSelector('.ed-top');
     await page.click('[data-act="back"]');
     await page.waitForTimeout(500);
     check('indietro: da cliente → nuovo preventivo → indietro, l\'app resta aperta', page.url().includes('index.html') && await page.isVisible('#main .head h1'));
     await page.goBack().catch(() => {});
     await page.waitForTimeout(500);
-    check('indietro: un altro «Indietro» non lascia l\'app con l\'editor aperto a metà', !(await page.isVisible('.totbar')));
+    check('indietro: un altro «Indietro» non lascia l\'app con l\'editor aperto a metà', !(await page.isVisible('.ed-top')));
     check('indietro: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -303,6 +303,27 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 2g1. Mentre si scrive il preventivo: niente barra del totale, PDF in alto, totale nella scheda «Sconto, IVA e totale»
+  {
+    const s = seedBase();
+    const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    await page.click('[data-open="acorpo"]'); await page.waitForTimeout(300);
+    check('scrittura: nessuna barra del totale in basso', !(await page.$('.totbar')));
+    const pdf = await page.$eval('.ed-top [data-act="preview"]', b => ({ t: b.innerText.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, x: b.getBoundingClientRect().right <= innerWidth })).catch(() => null);
+    check('scrittura: pulsante «PDF» in alto, comodo', pdf && pdf.t === 'PDF' && pdf.h >= 44 && pdf.x, JSON.stringify(pdf));
+    const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom));
+    check('scrittura: niente spazio vuoto in fondo per la barra', pad < 80, String(pad));
+    const riep = await page.textContent('#riep').catch(() => '');
+    check('scrittura: il totale resta in fondo, nella scheda «Sconto, IVA e totale»', /Totale/.test(riep) && riep.includes('€ 4.700,30'), riep);
+    await page.click('.ed-top [data-act="preview"]');
+    await page.waitForSelector('#pv-pages canvas', { timeout: 15000 }).catch(() => {});
+    check('scrittura: «PDF» apre l\'anteprima', await page.isVisible('#pv-pages canvas'));
+    check('scrittura: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2g2. Riga in elenco: data in alto a sinistra, numero in alto a destra, stato sotto il prezzo
   for (const dev of ['iPhone 13', 'Desktop Chrome']) {
     const s = seedBase();
@@ -398,7 +419,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.click('.totbar [data-act="preview"]');
+    await page.click('.ed-top [data-act="preview"]');
     await page.waitForSelector('#pv-actions:not([hidden])', { timeout: 30000 }).catch(() => {});
     await page.click('#pv-actions [data-act="firma"]').catch(() => {});
     await page.waitForSelector('#fi-pad', { timeout: 3000 }).catch(() => {});
@@ -1112,9 +1133,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const riga = await page.$eval('#rows .row .who b', e => Math.round(e.getBoundingClientRect().width)).catch(() => 0);
     check('testo grande: il nome del cliente nell\'elenco si legge', riga > 120, String(riga));
     await page.click(`[data-open="${ap.id}"]`); await page.waitForTimeout(500);
-    const tb = await page.evaluate(() => { const t = document.querySelector('.totbar'); const b = t.querySelector('[data-act="preview"]').getBoundingClientRect(); const m = parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom); return { fuori: t.scrollWidth > t.clientWidth + 1, pdf: b.right <= innerWidth && b.left >= 0, h: Math.round(t.getBoundingClientRect().height), pad: Math.round(m) }; });
-    check('testo grande: la barra del totale resta nello schermo con il PDF', !tb.fuori && tb.pdf, JSON.stringify(tb));
-    check('testo grande: l\'ultimo pezzo della pagina non finisce sotto la barra del totale', tb.pad >= tb.h, JSON.stringify(tb));
+    const tb = await page.evaluate(() => { const b = document.querySelector('.ed-top [data-act="preview"]').getBoundingClientRect(); return { pdf: b.right <= innerWidth && b.left >= 0 && b.width > 0 }; });
+    check('testo grande: il pulsante PDF in alto resta nello schermo', tb.pdf, JSON.stringify(tb));
     check('testo grande: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -1262,7 +1282,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     });
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.click('.totbar [data-act="preview"]');
+    await page.click('.ed-top [data-act="preview"]');
     await page.waitForSelector('#pv-share:not([hidden])', { timeout: 30000 }).catch(() => {});
     check('condividi: pulsante visibile sul telefono', await page.isVisible('#pv-share'));
     const box = await page.$eval('#pv-actions', e => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: innerHeight }; }).catch(() => null);
@@ -1278,11 +1298,11 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.waitForTimeout(800);
     check('whatsapp: dopo la condivisione il preventivo è «Inviato»', (await page.textContent('[data-open="acorpo"]')).includes('Inviato'));
     await page.click('[data-open="acorpo"]');
-    await page.click('.totbar [data-act="preview"]');
+    await page.click('.ed-top [data-act="preview"]');
     await page.waitForSelector('#pv-share:not([hidden])', { timeout: 30000 }).catch(() => {});
     await page.screenshot({ path: path.join(OUT, 'iphone13-anteprima.png') });
     await page.click('#pv-close');
-    check('condividi: «indietro» torna all\'editor', await page.isVisible('.totbar'));
+    check('condividi: «indietro» torna all\'editor', await page.isVisible('.ed-top'));
     check('condividi: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -1294,7 +1314,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.evaluate(() => { try { delete Navigator.prototype.canShare; delete Navigator.prototype.share; } catch (e) {} });
     await page.waitForSelector('[data-open]');
     await page.click('[data-open="acorpo"]');
-    await page.click('.totbar [data-act="preview"]');
+    await page.click('.ed-top [data-act="preview"]');
     await page.waitForSelector('#pv-actions:not([hidden])', { timeout: 30000 }).catch(() => {});
     const href = await page.getAttribute('#pv-wa', 'href').catch(() => null);
     check('whatsapp senza condivisione file: pulsante con numero e messaggio', !!href && href.startsWith('https://wa.me/393331234567?text=') && decodeURIComponent(href).includes('Buongiorno Cliente di prova'), href);

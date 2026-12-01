@@ -72,7 +72,7 @@ const seed = { user: { email: 'impresaedilenazifoski@gmail.com' }, preventivi: [
     await page.waitForSelector('[data-open]', { timeout: 8000 }).catch(() => {});
     check('offline: l\'app si apre senza rete', await page.isVisible('[data-open="acorpo"]'));
     await page.click('[data-open="acorpo"]').catch(() => {});
-    await page.click('.totbar [data-act="preview"]').catch(() => {});
+    await page.click('.ed-top [data-act="preview"]').catch(() => {});
     await page.waitForSelector('#pv-pages canvas', { timeout: 20000 }).catch(() => {});
     check('offline: anche il PDF funziona senza rete', await page.isVisible('#pv-pages canvas'));
     check('offline: nessun errore', errors.length === 0, errors.join(' | '));
@@ -167,12 +167,12 @@ const seed = { user: { email: 'impresaedilenazifoski@gmail.com' }, preventivi: [
       // con un preventivo aperto non ricarica: chiede
       await page.waitForSelector('[data-open]', { timeout: 10000 });
       await page.click('[data-open]');
-      await page.waitForSelector('.totbar');
+      await page.waitForSelector('.ed-top');
       prep('cccccccc3333');
       fs.appendFileSync(path.join(site, 'js/calc.js'), '\nwindow.__nzv = 3;\n');
       await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
       await page.waitForSelector('#nz-update', { timeout: 15000 }).catch(() => {});
-      check('aggiornamento: con un preventivo aperto chiede «Aggiorna» invece di ricaricare', await page.isVisible('#nz-update') && await page.isVisible('.totbar'));
+      check('aggiornamento: con un preventivo aperto chiede «Aggiorna» invece di ricaricare', await page.isVisible('#nz-update') && await page.isVisible('.ed-top'));
       await Promise.all([page.waitForEvent('load', { timeout: 15000 }).catch(() => {}), page.click('#nz-update button').catch(() => {})]);
       await page.waitForTimeout(1000);
       check('aggiornamento: dopo «Aggiorna» i file sono quelli nuovi', await page.evaluate(() => window.__nzv) === 3);

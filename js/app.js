@@ -512,7 +512,7 @@ function renderEditor() {
       <div class="ttl"><h1>${esc(numStr(p))}</h1><span class="eyebrow">${esc(p.cliente?.nome || 'Preventivo')}</span></div>
       <span class="savestate" id="saveState" aria-live="polite"></span>
       <div class="ed-actions">
-        <button class="btn primary" type="button" data-act="preview">${IC.doc} Anteprima e PDF</button>
+        <button class="btn primary pdf-b" type="button" data-act="preview" aria-label="Anteprima e PDF">${IC.doc}<span><span class="pdf-lungo">Anteprima e </span>PDF</span></button>
         ${menuHtml([['dup', 'Duplica'], ...(p.esempio ? [] : [['modello', 'Salva come modello']]), ['del', 'Elimina', true]])}
       </div>
     </div>
@@ -558,11 +558,18 @@ function renderEditor() {
       <div class="chips">${SEZ_RAPIDE.map(t => `<button class="chip" type="button" data-act="sAddT" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     </div>
     <section class="card">
-      <h2>Sconto e IVA</h2>
+      <h2>Sconto, IVA e totale</h2>
       <div class="grid">
         <label class="field"><span>Sconto</span><input class="in" id="f-sc" inputmode="decimal" data-f="sconto.valore" placeholder="nessuno" value="${esc(p.sconto?.valore)}"></label>
         <label class="field"><span>Tipo di sconto</span><select class="in" id="f-sct" data-f="sconto.tipo">${opt([['%', 'Percentuale (%)'], ['€', 'Importo fisso (€)']], p.sconto?.tipo || '%')}</select></label>
         <label class="field" style="grid-column: 1 / -1"><span>IVA</span><select class="in" id="f-iva" data-f="iva" data-t="num">${opt(IVA, p.iva)}</select></label>
+      </div>
+      <div class="pg-sum riep" id="riep">
+        <span id="t-lordo-w" hidden>Lavori <b id="t-lordo">—</b></span>
+        <span id="t-sc-w" hidden>Sconto <b id="t-sc">—</b></span>
+        <span>Imponibile <b id="t-imp">—</b></span>
+        <span><span id="t-ival">IVA</span> <b id="t-iva">—</b></span>
+        <span class="riep-tot">Totale <b id="t-tot">—</b></span>
       </div>
     </section>
     <section class="card">
@@ -618,16 +625,7 @@ function renderEditor() {
       <div id="pg-body">${pagamentiHtml(p)}</div>
     </section>
     </div>`}`;
-  $('#totbar').innerHTML = `<div class="totbar"><div class="wrap">
-    <div class="t sm" id="t-lordo-w"><span>Lavori</span><b id="t-lordo">—</b></div>
-    <div class="t sm" id="t-sc-w"><span>Sconto</span><b id="t-sc">—</b></div>
-    <div class="t mid"><span>Imponibile</span><b id="t-imp">—</b></div>
-    <div class="t iva"><span id="t-ival">IVA</span><b id="t-iva">—</b></div>
-    <div class="t big"><span>Totale</span><b id="t-tot">—</b></div>
-    <button class="btn primary" type="button" data-act="preview" aria-label="Anteprima e PDF">${IC.doc}<span class="pdf-l">PDF</span></button>
-  </div></div>`;
-  const tb = $('#totbar .totbar');
-  if (tb && window.ResizeObserver) { if (renderEditor.ro) renderEditor.ro.disconnect(); renderEditor.ro = new ResizeObserver(() => document.body.style.setProperty('--tot-h', tb.offsetHeight + 'px')); renderEditor.ro.observe(tb); }
+  $('#totbar').innerHTML = '';
   refreshDatalist();
   $$('#main textarea[data-v], #main textarea[data-xv], #main textarea[data-ag]').forEach(autoGrow);
   updateTotals();
