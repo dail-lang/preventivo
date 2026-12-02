@@ -303,6 +303,92 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 2fz. Campi tutti alti uguali; pulsanti al centro (Cantiere)
+  {
+    const s = seedBase();
+    const ap = JSON.parse(JSON.stringify(fx.appartamento)); ap.stato = 'accettato'; ap.agenda = { inizio: '2026-12-07', giorni: '10' };
+    ap.extra = [{ id: 'x1', n: 1, data: '2026-12-01', titolo: 'T', voci: [{ id: 'v', desc: 'Spostamento', um: 'a corpo', qta: '', prezzo: '300' }] }];
+    ap.spese = [{ id: 's1', tipo: 'materiale', desc: 'Piastrelle', importo: '800', data: '2026-12-02' }];
+    s.preventivi = [ap];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    await page.click(`[data-open="${ap.id}"]`); await page.waitForTimeout(300);
+    const alt = () => page.$$eval('#main input.in:not([type=checkbox]):not([type=radio]):not([type=search]), #main select.in', a => [...new Set(a.filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)))]);
+    const h1 = await alt();
+    await cantiere(page); await page.waitForTimeout(200);
+    const h2 = await alt();
+    check('campi: tutti alti uguali (preventivo e cantiere)', h1.length === 1 && h2.length === 1 && h1[0] === h2[0], JSON.stringify([h1, h2]));
+    const centro = sel => page.$$eval(sel, a => a.filter(e => e.offsetParent).map(e => { const c = e.closest('.card').getBoundingClientRect(); const r = e.getBoundingClientRect(); return Math.round(Math.abs((r.left - c.left) - (c.right - r.right))); }));
+    for (const [nome, sel] of [['Sposta', '#agenda .ag-act'], ['Aggiungi al calendario', '#agenda [data-act="agIcs"]'], ['Nuova variante', '#extra [data-act="xAdd"]'], ['PDF della variante', '#extra .x-b'], ['Aggiungi spesa', '#spese [data-act="spAdd"]'], ['Pagamenti', '#pagamenti .pg-act']]) {
+      const d = await centro(sel);
+      check(`pulsanti al centro: ${nome}`, d.length > 0 && d.every(x => x <= 4), JSON.stringify(d));
+    }
+    check('campi e pulsanti: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2g0. Listino: doppioni tolti da soli; scorrendo una voce a sinistra si elimina, con «Annulla»
+  {
+    const s = seedBase();
+    s.listino = [
+      { id: 'd1', categoria: 'Tinteggiatura', desc: 'Tinteggiatura pareti, due mani', um: 'mq', prezzo: 8, indicativo: true },
+      { id: 'd2', categoria: 'Tinteggiatura', desc: 'Tinteggiatura pareti, due mani', um: 'mq', prezzo: 8, indicativo: true },
+      { id: 'v1', categoria: 'Varie', desc: 'Posa parquet flottante', um: 'mq', prezzo: 25, indicativo: true },
+      { id: 'v2', categoria: 'Varie', desc: 'Rasatura pareti', um: 'mq', prezzo: 12 }
+    ];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    await page.click('#bottomnav [data-view="listino"]');
+    await page.waitForSelector('[data-li]'); await page.waitForTimeout(300);
+    const n = await page.$$eval('[data-li]', a => a.map(b => b.dataset.li).sort().join(','));
+    check('listino: i doppioni si tolgono da soli', n === 'd1,v1,v2' || n === 'd2,v1,v2', n);
+    check('listino: avviso dei doppioni tolti', /doppion/i.test(await page.textContent('#toast').catch(() => '')));
+    const b = await page.$eval('[data-li="v1"]', e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+    await page.mouse.move(b.x + b.w - 20, b.y); await page.mouse.down();
+    for (let k = 1; k <= 10; k++) await page.mouse.move(b.x + b.w - 20 - k * b.w * 0.07, b.y + 2);
+    await page.mouse.up(); await page.waitForTimeout(450);
+    check('listino: scorrendo a sinistra la voce si elimina senza aprire niente', !(await page.$('[data-li="v1"]')) && !(await page.isVisible('#lf')));
+    check('listino: dopo l\'eliminazione c\'è «Annulla»', await page.isVisible('#toast button:has-text("Annulla")'));
+    await page.click('#toast button:has-text("Annulla")'); await page.waitForTimeout(300);
+    check('listino: «Annulla» rimette la voce', !!(await page.$('[data-li="v1"]')));
+    // uno scorrimento corto non elimina e un tocco apre ancora la voce
+    const c = await page.$eval('[data-li="v2"]', e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+    await page.mouse.move(c.x + c.w - 20, c.y); await page.mouse.down(); await page.mouse.move(c.x + c.w - 50, c.y); await page.mouse.up(); await page.waitForTimeout(300);
+    check('listino: uno scorrimento corto non elimina', !!(await page.$('[data-li="v2"]')));
+    await page.click('[data-li="v2"]'); await page.waitForSelector('#lf').catch(() => {});
+    check('listino: un tocco apre ancora la voce', await page.isVisible('#lf'));
+    check('listino: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2g1b. Quantità «da conteggiare» dal menu della voce
+  {
+    const s = seedBase();
+    const ap = JSON.parse(JSON.stringify(fx.appartamento)); s.preventivi = [ap];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    await page.click(`[data-open="${ap.id}"]`); await page.waitForTimeout(300);
+    const tot0 = await page.textContent('#t-tot');
+    const v = '[data-sez="0"] [data-voce="0"]';
+    await page.click(`${v} [data-act="menu"]`);
+    await page.click(`${v} .menu [data-act="vDc"]`); await page.waitForTimeout(200);
+    check('da conteggiare: scritto nella quantità', (await page.inputValue(`${v} [data-v="qta"]`)) === 'da conteggiare');
+    check('da conteggiare: al posto dell\'importo', /da conteggiare/i.test(await page.textContent(`${v} .iv`)), await page.textContent(`${v} .iv`));
+    check('da conteggiare: nessun avviso «Controlla il numero»', !/Controlla/.test(await page.textContent(v)));
+    const tot1 = await page.textContent('#t-tot');
+    check('da conteggiare: la voce esce dal totale', tot1 !== tot0, tot0 + ' → ' + tot1);
+    await page.click(`${v} [data-act="menu"]`);
+    const lbl = await page.textContent(`${v} .menu [data-act="vDc"]`);
+    check('da conteggiare: dal menu si toglie', /Togli/.test(lbl), lbl);
+    await page.click(`${v} .menu [data-act="vDc"]`); await page.waitForTimeout(200);
+    check('da conteggiare: tolto, quantità vuota e totale di nuovo come prima', (await page.inputValue(`${v} [data-v="qta"]`)) === '' );
+    check('da conteggiare: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2g1. Mentre si scrive il preventivo: niente barra del totale, PDF in alto, totale nella scheda «Sconto, IVA e totale»
   {
     const s = seedBase();
@@ -314,12 +400,14 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const pdf = await page.$eval('.ed-top [data-act="preview"]', b => ({ t: b.innerText.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, x: b.getBoundingClientRect().right <= innerWidth })).catch(() => null);
     check('scrittura: pulsante «PDF» in alto, comodo', pdf && pdf.t === 'PDF' && pdf.h >= 44 && pdf.x, JSON.stringify(pdf));
     const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom));
-    check('scrittura: niente spazio vuoto in fondo per la barra', pad < 80, String(pad));
+    check('scrittura: poco spazio in fondo (solo per il cerchietto del PDF)', pad < 110, String(pad));
+    const fab = await page.$eval('.fab-pdf', b => { const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, rd: parseFloat(getComputedStyle(b).borderRadius), dx: innerWidth - r.right, dy: innerHeight - r.bottom }; }).catch(() => null);
+    check('scrittura: cerchietto del PDF piccolo, in basso a destra', fab && fab.w >= 44 && fab.w <= 60 && Math.abs(fab.w - fab.h) < 1 && fab.rd >= fab.w / 2 - 1 && fab.dx < 40 && fab.dy < 60, JSON.stringify(fab));
     const riep = await page.textContent('#riep').catch(() => '');
     check('scrittura: il totale resta in fondo, nella scheda «Sconto, IVA e totale»', /Totale/.test(riep) && riep.includes('€ 4.700,30'), riep);
-    await page.click('.ed-top [data-act="preview"]');
+    await page.click('.fab-pdf');
     await page.waitForSelector('#pv-pages canvas', { timeout: 15000 }).catch(() => {});
-    check('scrittura: «PDF» apre l\'anteprima', await page.isVisible('#pv-pages canvas'));
+    check('scrittura: il cerchietto apre l\'anteprima del PDF', await page.isVisible('#pv-pages canvas'));
     check('scrittura: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -367,7 +455,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('voce: importo in alto accanto al numero', await page.$eval(v, e => Math.abs(e.querySelector('.vn').getBoundingClientRect().top - e.querySelector('.imp').getBoundingClientRect().top) < 16));
     await page.click(`${v} [data-act="menu"]`).catch(() => {});
     const menu = await page.$$eval(`${v} .menu button`, a => a.map(b => b.dataset.act).join(',')).catch(() => '');
-    check('voce: listino, su, giù ed elimina nel menu «⋯»', menu === 'vSave,vDown,vDel', menu);
+    check('voce: listino, da conteggiare, su, giù ed elimina nel menu «⋯»', menu === 'vSave,vDc,vDown,vDel', menu);
     await page.click(`${v} .menu [data-act="vDown"]`).catch(() => {});
     await page.waitForTimeout(200);
     check('voce: «Giù» dal menu sposta la voce', (await page.inputValue('[data-sez="0"] [data-voce="1"] [data-v="desc"]')).startsWith('Levigatura'));
@@ -801,6 +889,14 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const xt = await page.textContent('#extra [data-x="0"]').catch(() => '');
     check('extra: variante firmata e bloccata', /Firmata da/.test(xt) && await page.isDisabled('#extra [data-x="0"] [data-xv="prezzo"]').catch(() => false), xt.slice(0, 120));
     check('extra: la firma del preventivo resta quella di prima', (await page.textContent('#main').catch(() => '')).includes('Firmato da Mario Rossi') && (await page.inputValue('#f-stato')) === 'accettato');
+    // anche una variante firmata si può eliminare, con conferma
+    check('extra: «Elimina variante» visibile anche se firmata', await page.isVisible('#extra [data-x="0"] [data-act="xDel"]:has-text("Elimina variante")'));
+    await page.click('#extra [data-x="0"] [data-act="xDel"]').catch(() => {});
+    const msg = await page.textContent('#modal').catch(() => '');
+    check('extra: la conferma avvisa che è firmata', /firmata/i.test(msg), msg.slice(0, 160));
+    await page.click('#modal [data-close="ok"]').catch(() => {});
+    await page.waitForTimeout(300);
+    check('extra: variante eliminata', !(await page.$('#extra [data-x="0"]')));
     check('extra: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }

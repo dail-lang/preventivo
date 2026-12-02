@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { num, calc, fmtEur, fmtNum, numStr, nextNumero, duplicati, qtaOf } from '../js/calc.js';
+import { num, calc, fmtEur, fmtNum, numStr, nextNumero, duplicati, qtaOf, daConteggiare } from '../js/calc.js';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures.json', import.meta.url)));
 
@@ -198,4 +198,14 @@ test('voce senza quantità: la cifra scritta è l\'importo e conta nel totale', 
   const c = calc({ iva: 0, sezioni: [{ voci: [{ um: 'mq', qta: '', prezzo: '500' }, { um: 'mq', qta: '2', prezzo: '10' }] }] });
   assert.equal(c.sez[0].voci[0].imp, 500);
   assert.equal(c.totale, 520);
+});
+
+test('quantità «da conteggiare»: la voce non entra nel totale, il prezzo resta', () => {
+  const c = calc({ iva: 0, sezioni: [{ voci: [{ um: 'mq', qta: 'da conteggiare', prezzo: '25' }, { um: 'mq', qta: '2', prezzo: '10' }, { um: 'mq', qta: ' Da Conteggiare ', prezzo: '5' }] }] });
+  assert.equal(c.sez[0].voci[0].dc, true);
+  assert.equal(c.sez[0].voci[0].imp, 0);
+  assert.equal(c.sez[0].voci[0].pr, 25);
+  assert.equal(c.sez[0].voci[2].dc, true);
+  assert.equal(c.totale, 20);
+  assert.ok(daConteggiare({ qta: 'da conteggiare' }) && !daConteggiare({ qta: '3' }) && !daConteggiare({ qta: '' }));
 });

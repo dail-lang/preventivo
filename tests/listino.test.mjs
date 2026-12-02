@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LISTINO_RIMINI, pianoListino } from '../js/listino-rimini.js';
+import { LISTINO_RIMINI, pianoListino, doppioniListino } from '../js/listino-rimini.js';
 
 test('listino di Rimini: tante voci, tutte complete e con id unici', () => {
   assert.ok(LISTINO_RIMINI.length >= 60, String(LISTINO_RIMINI.length));
@@ -39,4 +39,18 @@ test('stessa descrizione già presente con un altro id: non la duplica', () => {
   const v = LISTINO_RIMINI[5];
   const piano = pianoListino([{ id: 'mio', desc: v.desc.toUpperCase(), um: v.um, prezzo: 1 }]);
   assert.ok(!piano.scrivi.some(x => x.id === v.id));
+});
+
+test('doppioniListino: stessa descrizione e stessa U.M. sono doppioni; resta la voce tua, se no la più recente', () => {
+  const l = [
+    { id: 'a', desc: 'Tinteggiatura pareti, due mani', um: 'mq', prezzo: 8, indicativo: true },
+    { id: 'b', desc: 'tinteggiatura  pareti, due mani ', um: 'mq', prezzo: 9 },
+    { id: 'c', desc: 'Tinteggiatura pareti, due mani', um: 'mq', prezzo: 8, indicativo: true },
+    { id: 'd', desc: 'Tinteggiatura pareti, due mani', um: 'ml', prezzo: 8 },
+    { id: 'e', desc: 'Massetto', um: 'mq', prezzo: 20, modificato: '2026-11-01T10:00:00Z' },
+    { id: 'f', desc: 'Massetto', um: 'mq', prezzo: 22, modificato: '2026-11-20T10:00:00Z' },
+    { id: 'g', desc: 'Rasatura', um: 'mq', prezzo: 12 }
+  ];
+  assert.deepEqual(doppioniListino(l).sort(), ['a', 'c', 'e']);
+  assert.deepEqual(doppioniListino([{ id: 'x', desc: 'A', um: 'mq' }, { id: 'y', desc: 'B', um: 'mq' }]), []);
 });

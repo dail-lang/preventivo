@@ -138,3 +138,23 @@ export function pianoListino(esistenti) {
   }
   return { scrivi, elimina, tenute };
 }
+
+/** Voci doppie del listino: stessa descrizione (senza badare a maiuscole e spazi) e stessa U.M.
+ *  Di ogni gruppo resta una voce sola: quella scritta da te (non «prezzo indicativo»), se no la modificata più di recente, se no la prima.
+ *  Restituisce gli id da eliminare. */
+export function doppioniListino(listino) {
+  const chiave = v => (v.desc || '').trim().toLowerCase().replace(/\s+/g, ' ') + '|' + (v.um || '');
+  const gruppi = new Map();
+  for (const v of listino) { const k = chiave(v); if (!k.startsWith('|')) (gruppi.get(k) || gruppi.set(k, []).get(k)).push(v); }
+  const via = [];
+  for (const g of gruppi.values()) {
+    if (g.length < 2) continue;
+    const tieni = g.reduce((best, v) => {
+      const mio = x => x.indicativo !== true ? 1 : 0;
+      if (mio(v) !== mio(best)) return mio(v) > mio(best) ? v : best;
+      return String(v.modificato || '') > String(best.modificato || '') ? v : best;
+    });
+    g.forEach(v => { if (v !== tieni) via.push(v.id); });
+  }
+  return via;
+}

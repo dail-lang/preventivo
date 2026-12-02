@@ -1,9 +1,9 @@
 // Nazifoski Preventivi: interfaccia. Dati su Firestore (o in memoria con ?test=1).
-import { num, isExpr, calc, fmtEur, fmtNum, fmtDate, today, numStr, nextNumero, duplicati, round2, suggerisci, messaggioInvio, MESSAGGIO_BASE, daRichiamare, giorniDa, nuovaRevisione, ripristinaRevisione, calcMargine, qtaOf, rateDaTesto, ricalcolaRate, statoPagamenti, RATE_BASE, segnaRichiamato, modelloDa, daModello, nuovaVariante, totaleVariante, totaleExtra, documentoVariante, consuntivo, TIPI_SPESA } from './calc.js';
+import { num, isExpr, calc, daConteggiare, DA_CONTEGGIARE, fmtEur, fmtNum, fmtDate, today, numStr, nextNumero, duplicati, round2, suggerisci, messaggioInvio, MESSAGGIO_BASE, daRichiamare, giorniDa, nuovaRevisione, ripristinaRevisione, calcMargine, qtaOf, rateDaTesto, ricalcolaRate, statoPagamenti, RATE_BASE, segnaRichiamato, modelloDa, daModello, nuovaVariante, totaleVariante, totaleExtra, documentoVariante, consuntivo, TIPI_SPESA } from './calc.js';
 import { createStore, importa, localeHasData, FB_URL } from './store.js';
 import { createAuth, isIosStandalone, messaggioErrore } from './auth.js';
 import { righeDaPdf, leggiPreventivo, categoriaDa } from './pdfimport.js';
-import { LISTINO_RIMINI, pianoListino } from './listino-rimini.js';
+import { LISTINO_RIMINI, pianoListino, doppioniListino } from './listino-rimini.js';
 import { fineLavori, spostaLavorativi, durataDaTesto, scadenzeDaCantiere, icsCantiere, lavorativo, lunediDi, agendaSettimana, daProgrammare, cantieri, giornoLavoro } from './agenda.js';
 import { areeStanza, espressione, perimetro, totaliStanze, LAVORAZIONI, vociPerLavorazione, sezioniDaRilievo } from './misure.js';
 import { VERSIONE } from './versione.js';
@@ -78,9 +78,11 @@ document.addEventListener('click', e => { if (ingoiaClic) { ingoiaClic = false; 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuAperto()) chiudiMenu(true); });
 document.addEventListener('focusout', e => { const w = e.target.closest && e.target.closest('.menu-w'); if (w && e.relatedTarget && !w.contains(e.relatedTarget)) chiudiMenu(); });
 const gearBtn = () => `<button class="btn gear" type="button" data-view="impostazioni">${IC.gear}<span>Impostazioni</span></button>`;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3000);
+function toast(msg, annulla) {
+  const t = $('#toast'); t.textContent = msg;
+  if (annulla) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-b'; b.textContent = 'Annulla'; b.onclick = () => { t.hidden = true; annulla(); }; t.append(' ', b); }
+  t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, annulla ? 6000 : 3000);
 }
 
 /* ---------- Indietro (gesto Android, tasto del browser) ---------- */
@@ -455,7 +457,8 @@ function flushEditor() { if (saveTimer) saveCurrent(); }
 
 function voceHtml(v, si, vi, nv) {
   const n = `${si + 1}.${vi + 1}`;
-  const menu = menuHtml([['vSave', 'Salva nel listino'], ...(vi > 0 ? [['vUp', 'Sposta su']] : []), ...(vi < nv - 1 ? [['vDown', 'Sposta giù']] : []), ['vDel', 'Elimina voce', true]]);
+  const dc = daConteggiare(v);
+  const menu = menuHtml([['vSave', 'Salva nel listino'], ['vDc', dc ? 'Togli «da conteggiare»' : 'Quantità da conteggiare'], ...(vi > 0 ? [['vUp', 'Sposta su']] : []), ...(vi < nv - 1 ? [['vDown', 'Sposta giù']] : []), ['vDel', 'Elimina voce', true]]);
   return `<div class="voce" data-voce="${vi}">
     <div class="vtop"><span class="vn">${n}</span><div class="imp"><span class="lbl">Importo</span><span class="iv">—</span></div>${menu}</div>
     <div class="d"><span class="lbl">Descrizione</span><textarea class="in" rows="1" data-v="desc" enterkeyhint="next" placeholder="Descrizione del lavoro, es. Posa pavimento in gres 60×60" aria-label="Descrizione voce ${n}">${esc(v.desc)}</textarea></div>
@@ -618,14 +621,14 @@ function renderEditor() {
       <h2>Costi reali del cantiere <small>solo per voi, importi senza IVA: non vanno nel PDF</small></h2>
       <div class="pg-sum" id="sp-sum">${speseSumHtml(p)}</div>
       <div id="sp-list">${(p.spese || []).map(spesaHtml).join('')}</div>
-      <button class="btn" type="button" data-act="spAdd" style="margin-top:10px">${IC.plus} Aggiungi spesa</button>
+      <button class="btn" type="button" data-act="spAdd">${IC.plus} Aggiungi spesa</button>
     </section>`}
     ${p.esempio ? '' : `<section class="card" id="pagamenti">
       <h2>Pagamenti <small>acconti e saldo, solo per voi: il PDF non cambia</small></h2>
       <div id="pg-body">${pagamentiHtml(p)}</div>
     </section>
     </div>`}`;
-  $('#totbar').innerHTML = '';
+  $('#totbar').innerHTML = `<button class="fab-pdf" type="button" data-act="preview" aria-label="Anteprima e PDF" title="Anteprima e PDF">${IC.doc}</button>`;
   refreshDatalist();
   $$('#main textarea[data-v], #main textarea[data-xv], #main textarea[data-ag]').forEach(autoGrow);
   updateTotals();
@@ -669,7 +672,7 @@ function updateTotals() {
     $('.sez-h .st', sEl).textContent = fmtEur(cs.tot);
     $$('.voce', sEl).forEach(vEl => {
       const vi = +vEl.dataset.voce; const v = p.sezioni[si].voci[vi]; const cv = cs.voci[vi]; if (!v || !cv) return;
-      $('.iv', vEl).textContent = (isFinite(cv.q) && isFinite(cv.pr)) ? fmtEur(cv.imp) : '—';
+      $('.iv', vEl).textContent = cv.dc ? 'da conteggiare' : (isFinite(cv.q) && isFinite(cv.pr)) ? fmtEur(cv.imp) : '—';
       const qc = $('.q .calc', vEl), pc = $('.p .calc', vEl);
       const show = (el, raw, val) => {
         const r = String(raw ?? '').trim();
@@ -677,7 +680,8 @@ function updateTotals() {
         if (!isFinite(val)) { el.textContent = 'Controlla il numero'; el.classList.add('bad'); return; }
         el.classList.remove('bad'); el.textContent = isExpr(r) ? '= ' + fmtNum(val) : '';
       };
-      show(qc, v.qta, cv.q); show(pc, v.prezzo, cv.pr);
+      if (cv.dc) { qc.textContent = ''; qc.classList.remove('bad'); } else show(qc, v.qta, cv.q);
+      show(pc, v.prezzo, cv.pr);
       const mg = $('.mg', vEl);
       if (mg) {
         const k = num(v.costo);
@@ -759,7 +763,7 @@ function fillCliente(nome) {
 }
 
 /* Un preventivo firmato non si modifica: la firma vale per quella versione. Si passa da una nuova revisione. */
-const ATTI_CONTENUTO = ['vAdd', 'vDel', 'vUp', 'vDown', 'vPick', 'vMisure', 'sAdd', 'sAddT', 'sDel', 'sUp', 'sDown', 'renumber'];
+const ATTI_CONTENUTO = ['vAdd', 'vDel', 'vDc', 'vUp', 'vDown', 'vPick', 'vMisure', 'sAdd', 'sAddT', 'sDel', 'sUp', 'sDown', 'renumber'];
 const campoProtetto = t => !!(t && t.closest && t.closest('#main') && t.matches('[data-v], [data-s], [data-f]:not([data-f="stato"])'));
 let chiedoRevisione = false;
 async function revisionePerModificare() {
@@ -937,8 +941,8 @@ async function onAct(b) {
     case 'xDel': case 'xvAdd': case 'xvDel': case 'xPdf': {
       const xi = +b.closest('[data-x]').dataset.x; const x = (p.extra || [])[xi]; if (!x) break;
       if (act === 'xPdf') { flushEditor(); openPreview(null, { variante: xi }); break; }
+      if (act === 'xDel') { if (!(await confirmBox(`Eliminare la variante ${x.n}?`, x.firma ? `È già firmata da ${x.firma.nome || 'il cliente'}: con lei sparisce anche la firma. Le sue voci vengono tolte. Non si può annullare.` : 'Le sue voci vengono tolte. Non si può annullare.', 'Elimina'))) break; p.extra.splice(xi, 1); ridisegnaExtra(); updateTotals(); markDirty(); break; }
       if (x.firma) break;
-      if (act === 'xDel') { if (!(await confirmBox(`Eliminare la variante ${x.n}?`, 'Le sue voci vengono tolte. Non si può annullare.', 'Elimina'))) break; p.extra.splice(xi, 1); }
       if (act === 'xvAdd') x.voci.push({ id: uid(), desc: '', um: 'a corpo', qta: '', prezzo: '' });
       if (act === 'xvDel') { x.voci.splice(+b.closest('[data-xj]').dataset.xj, 1); if (!x.voci.length) x.voci.push({ id: uid(), desc: '', um: 'a corpo', qta: '', prezzo: '' }); }
       ridisegnaExtra(); updateTotals(); markDirty(); break;
@@ -1016,6 +1020,7 @@ async function onAct(b) {
     case 'vUp': if (vi > 0) { const v = sez[si].voci; [v[vi - 1], v[vi]] = [v[vi], v[vi - 1]]; rerender(); } break;
     case 'vDown': { const v = sez[si].voci; if (vi < v.length - 1) { [v[vi + 1], v[vi]] = [v[vi], v[vi + 1]]; rerender(); } break; }
     case 'vDel': sez[si].voci.splice(vi, 1); rerender(); break;
+    case 'vDc': { const v = sez[si].voci[vi]; v.qta = daConteggiare(v) ? '' : DA_CONTEGGIARE; rerender(); break; }
     case 'vSave': {
       const v = sez[si].voci[vi];
       if (!v.desc.trim()) { toast('Scrivi prima la descrizione della voce'); break; }
@@ -1035,7 +1040,7 @@ document.addEventListener('click', e => {
   const open = e.target.closest('#main [data-open]');
   if (open) { const p = S.preventivi.find(x => x.id === open.dataset.open); if (p) { openEditor(p); if (open.dataset.agendaData) { mostraSeg('cant'); const ag = $('#agenda'); if (ag) { ag.hidden = false; ag.scrollIntoView({ block: 'start' }); const i = $('[data-ag="inizio"]', ag); if (i) i.focus({ preventScroll: true }); } } } return; }
   const rl = e.target.closest('#main [data-rl]'); if (rl) { const x = S.misure.find(i => i.id === rl.dataset.rl); if (x) apriRilievo(x); return; }
-  const li = e.target.closest('#main [data-li]'); if (li) { const x = S.listino.find(i => i.id === li.dataset.li); if (x) editListino(x); return; }
+  const li = e.target.closest('#main [data-li]'); if (li) { if (Date.now() - scorsoDa < 250) return; const x = S.listino.find(i => i.id === li.dataset.li); if (x) editListino(x); return; }
   const cl = e.target.closest('#main [data-cl]'); if (cl) { const x = S.clienti.find(i => i.id === cl.dataset.cl); if (x) editCliente(x); return; }
   const ft = e.target.closest('#main [data-foto]'); if (ft) { apriFoto(ft.dataset.foto); return; }
   const sg = e.target.closest('#main [data-sugg]');
@@ -1632,7 +1637,7 @@ const mostraExtra = p => !p.esempio && (p.stato === 'accettato' || !!p.firma || 
 function varianteHtml(x, i) {
   const dis = x.firma ? ' disabled' : '';
   return `<div class="x-var${x.firma ? ' firmata' : ''}" data-x="${i}">
-    <div class="x-h"><b>Variante ${x.n}</b><span>${esc(fmtDate(x.data))}</span>${x.firma ? '' : `<button class="icon-btn del" type="button" data-act="xDel" aria-label="Elimina variante ${x.n}">${IC.trash}</button>`}</div>
+    <div class="x-h"><b>Variante ${x.n}</b><span>${esc(fmtDate(x.data))}</span></div>
     <label class="field"><span>Titolo</span><input class="in" data-xt="1" value="${esc(x.titolo || '')}" placeholder="Es. Spostamento termosifone"${dis}></label>
     ${(x.voci || []).map((v, j) => `<div class="x-voce" data-xj="${j}">
       <label class="field xd"><span>Descrizione</span><textarea class="in" rows="1" data-xv="desc" placeholder="Lavoro in più"${dis}>${esc(v.desc)}</textarea></label>
@@ -1642,7 +1647,7 @@ function varianteHtml(x, i) {
       ${x.firma ? '' : `<button class="icon-btn del xx" type="button" data-act="xvDel" aria-label="Togli voce">${IC.x}</button>`}
     </div>`).join('')}
     ${x.firma ? `<div class="note firma-ed" style="margin:10px 0 0">${IC.check}<span>Firmata da <b>${esc(x.firma.nome || 'il cliente')}</b> il ${esc(fmtDate(x.firma.data))}</span></div>` : `<button class="btn" type="button" data-act="xvAdd">${IC.plus} Aggiungi voce</button>`}
-    <div class="x-f"><span class="x-tot">${xTotHtml(x)}</span><button class="btn" type="button" data-act="xPdf">${IC.doc} PDF e firma</button></div>
+    <div class="x-f"><span class="x-tot">${xTotHtml(x)}</span><div class="x-b"><button class="btn" type="button" data-act="xPdf">${IC.doc} PDF e firma</button><button class="btn danger" type="button" data-act="xDel">${IC.trash} Elimina variante</button></div></div>
   </div>`;
 }
 function xTotHtml(x) { return `Totale variante <b>${fmtEur(totaleVariante(S.current, x))}</b> IVA compresa`; }
@@ -1804,14 +1809,54 @@ function renderListinoRows() {
   const box = $('#lrows'); if (!box) return;
   const q = S.lq.trim().toLowerCase();
   if (!S.loaded.listino) { box.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>'; return; }
+  pulisciDoppioni();
   if (!S.listino.length) { box.innerHTML = `<div class="empty"><h3>Listino vuoto</h3><p>Aggiungi le lavorazioni che fate più spesso con il loro prezzo: nei preventivi le inserisci con un tocco.</p><button class="btn primary" type="button" data-act="lNew">${IC.plus} Nuova voce</button></div>`; return; }
-  const items = S.listino.filter(x => !q || [x.desc, x.categoria].join(' ').toLowerCase().includes(q));
+  const items = S.listino.filter(x => !VIA_LISTINO.has(x.id) && (!q || [x.desc, x.categoria].join(' ').toLowerCase().includes(q)));
   if (!items.length) { box.innerHTML = '<div class="empty"><p>Nessuna voce trovata.</p></div>'; return; }
   const byCat = {};
   items.forEach(x => { (byCat[x.categoria || 'Varie'] = byCat[x.categoria || 'Varie'] || []).push(x); });
   box.innerHTML = Object.keys(byCat).sort((a, b) => a.localeCompare(b, 'it')).map(c => `<div class="cat">${esc(c)}</div>` + byCat[c].sort((a, b) => (a.desc || '').localeCompare(b.desc || '', 'it')).map(x =>
-    `<button class="li" type="button" data-li="${esc(x.id)}"><span class="d">${esc(x.desc)} ${x.indicativo ? '<span class="tag">prezzo indicativo</span>' : ''}</span><span class="u">${esc(x.um)}</span><span class="p">${fmtEur(Number(x.prezzo) || 0)}</span></button>`).join('')).join('');
+    `<div class="li-w"><span class="li-del" aria-hidden="true">${IC.trash} Elimina</span><button class="li" type="button" data-li="${esc(x.id)}"><span class="d">${esc(x.desc)} ${x.indicativo ? '<span class="tag">prezzo indicativo</span>' : ''}</span><span class="u">${esc(x.um)}</span><span class="p">${fmtEur(Number(x.prezzo) || 0)}</span></button></div>`).join('')).join('');
 }
+/* Doppioni del listino (stessa descrizione e U.M.): si tolgono da soli, ne resta uno. */
+const VIA_LISTINO = new Set();
+function pulisciDoppioni() {
+  const via = doppioniListino(S.listino.filter(x => !VIA_LISTINO.has(x.id)));
+  if (!via.length) return;
+  via.forEach(id => { VIA_LISTINO.add(id); write('listino', id, DEL); });
+  toast(via.length === 1 ? 'Tolto 1 doppione dal listino' : `Tolti ${via.length} doppioni dal listino`);
+}
+function eliminaVoceListino(id) {
+  const x = S.listino.find(i => i.id === id); if (!x) return;
+  VIA_LISTINO.add(id); write('listino', id, DEL); renderListinoRows();
+  toast('Voce eliminata dal listino', () => { VIA_LISTINO.delete(id); const { id: _, ...d } = x; write('listino', id, d); renderListinoRows(); });
+}
+/* Scorrere a sinistra una voce del listino la elimina (con «Annulla»); uno scorrimento corto torna indietro. */
+let scorri = null, scorsoDa = 0;
+main.addEventListener('pointerdown', e => {
+  const li = e.target.closest('.li-w > .li');
+  if (!li || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  scorri = { li, x: e.clientX, y: e.clientY, dx: 0, via: false, id: e.pointerId };
+});
+main.addEventListener('pointermove', e => {
+  const s = scorri; if (!s || e.pointerId !== s.id) return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (!s.via) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { scorri = null; return; }
+    if (!(dx < -10 && Math.abs(dx) > Math.abs(dy))) return;
+    s.via = true; s.li.style.transition = 'none'; try { s.li.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  s.dx = Math.min(0, dx); s.li.style.transform = `translateX(${s.dx}px)`;
+});
+function fineScorri(e) {
+  const s = scorri; if (!s || e.pointerId !== s.id) return;
+  scorri = null; if (!s.via) return;
+  scorsoDa = Date.now(); s.li.style.transition = '';
+  if (e.type === 'pointerup' && -s.dx > s.li.offsetWidth * 0.35) { s.li.style.transform = 'translateX(-100%)'; setTimeout(() => eliminaVoceListino(s.li.dataset.li), 180); }
+  else s.li.style.transform = '';
+}
+main.addEventListener('pointerup', fineScorri);
+main.addEventListener('pointercancel', fineScorri);
 function editListino(x) {
   const isNew = !x; x = x || { desc: '', um: 'mq', prezzo: '', categoria: '' };
   const cats = Array.from(new Set([...S.listino.map(i => i.categoria).filter(Boolean), ...SEZ_RAPIDE])).sort((a, b) => a.localeCompare(b, 'it'));

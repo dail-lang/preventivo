@@ -54,8 +54,13 @@ export function num(expr) {
 }
 export const isExpr = s => /[+*/x×()]|\d\s*-\s*\d/.test(String(s || '').replace(/^\s*-/, ''));
 
+/** Quantità «da conteggiare» (a consuntivo): la voce ha il suo prezzo ma non entra nel totale. */
+export const DA_CONTEGGIARE = 'da conteggiare';
+export const daConteggiare = v => /^da\s+conteggiare$/i.test(String(v.qta ?? '').trim());
+
 export function qtaOf(v) {
   const raw = String(v.qta ?? '').trim();
+  if (daConteggiare(v)) return NaN;
   if (!raw) return 1; // senza quantità la cifra scritta è l'importo della voce
   return num(raw);
 }
@@ -66,6 +71,7 @@ export function calc(p) {
     let tot = 0;
     const voci = (s.voci || []).map(v => {
       const q = qtaOf(v), pr = num(v.prezzo);
+      if (daConteggiare(v)) return { q, pr, imp: 0, dc: true };
       const imp = isFinite(q) && isFinite(pr) ? round2(q * pr) : 0;
       tot += imp;
       return { q, pr, imp };

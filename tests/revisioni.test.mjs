@@ -162,3 +162,42 @@ test('PDF: voce senza quantità con la cifra solo in «Importo»; niente «Riepi
   assert.equal(r3[r3.length - 2], '€ 16,00', 'con la quantità il prezzo resta');
   assert.ok(!JSON.stringify(dd).includes('RIEPILOGO LAVORI'));
 });
+
+test('PDF: «Firmato da… il» sotto la firma; le due firme sulla stessa linea', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  const p = { ...base(), firma: { png, nome: 'Mario Rossi', data: '2026-11-26' } };
+  const dd = buildDoc(p, { ragione: 'Impresa X', firma: true, firmaImpresa: png }, null);
+  const firme = dd.content.find(b => b && b.columns && JSON.stringify(b).includes('PER ACCETTAZIONE'));
+  const [imp, cli] = firme.columns;
+  const testi = col => col.stack.map(x => (x.text !== undefined ? String(x.text) : x.table ? 'RIQUADRO' : '?'));
+  const ti = testi(imp), tc = testi(cli);
+  assert.ok(tc.indexOf('Firmato da Mario Rossi il 26/11/2026') > tc.indexOf('RIQUADRO'), 'la scritta viene dopo il riquadro della firma: ' + tc);
+  assert.ok(ti.indexOf('Impresa X') > ti.indexOf('RIQUADRO'), 'anche per l\'impresa: ' + ti);
+  const alt = col => col.stack.find(x => x.table).table.heights;
+  assert.deepEqual(alt(imp), alt(cli), 'riquadri della stessa altezza');
+  // anche senza firme (spazi vuoti) stessa struttura
+  const vuoto = buildDoc({ ...base(), firma: undefined }, { ragione: 'Impresa X', firma: true }, null).content.find(b => b && b.columns && JSON.stringify(b).includes('PER ACCETTAZIONE'));
+  assert.deepEqual(alt(vuoto.columns[0]), alt(imp)); assert.deepEqual(alt(vuoto.columns[1]), alt(imp));
+});
+
+test('PDF: stesso spazio sopra il logo e sotto il piè di pagina; titoli sezione grigio logo', () => {
+  const dd = buildDoc(structuredClone(fx.appartamento), { ragione: 'X' }, null);
+  const D = 36;
+  assert.equal(dd.header(2).margin[1], D, 'logo delle pagine seguenti a ' + D + ' pt dal bordo');
+  assert.equal(dd.pageMargins[1] + (dd.content[0].margin || [0, 0])[1], D, 'logo della prima pagina a ' + D + ' pt dal bordo');
+  assert.equal(dd.footerDaSotto, D, 'scritta del piè di pagina a ' + D + ' pt dal bordo in basso');
+  assert.ok(JSON.stringify(dd.content).includes('"fillColor":"#CFCDCD"'), 'titolo sezione del grigio del logo');
+});
+
+test('PDF: voce «da conteggiare» con prezzo, quantità «Da conteggiare», importo vuoto e nota sotto il totale', () => {
+  const p = { ...base(), sezioni: [{ id: 's1', titolo: 'Pavimenti', voci: [{ id: 'a', desc: 'Massetto', um: 'mq', qta: 'da conteggiare', prezzo: '25' }, { id: 'b', desc: 'Posa', um: 'mq', qta: '10', prezzo: '30' }] }] };
+  const dd = buildDoc(p, { ragione: 'X' }, null);
+  const righe = []; (function giro(n) { if (Array.isArray(n)) { if (n.some(c => c && c.text === 'Massetto')) righe.push(n); n.forEach(giro); } else if (n && typeof n === 'object') Object.values(n).forEach(giro); })(dd.content);
+  const r = righe[0].map(c => c.text);
+  assert.ok(r.includes('Da conteggiare'), r);
+  assert.equal(r[r.length - 2], '€ 25,00 /mq', 'prezzo unitario con U.M.');
+  assert.equal(r[r.length - 1], '', 'importo vuoto');
+  assert.ok(JSON.stringify(dd.content).includes('a consuntivo'), 'nota per le voci da conteggiare');
+  const senza = buildDoc({ ...base() }, { ragione: 'X' }, null);
+  assert.ok(!JSON.stringify(senza.content).includes('a consuntivo'));
+});
