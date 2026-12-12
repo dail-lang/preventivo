@@ -360,7 +360,7 @@ function rilieviCalcHtml(c) {
 function risCalcHtml(id, v) {
   const r = calcola(id, v);
   if (!r.righe.length) return `<p class="calc-vuoto">Scrivi ${esc(r.manca.map(x => x.toLowerCase()).join(', '))} e qui vedi quanto comprare.</p>`;
-  return r.righe.map(x => `<div class="calc-r"><span class="n">${esc(x.nome)}${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</span><span class="q"><b>${fmtNum(x.qta)}</b> ${esc(x.um)}</span></div>`).join('') +
+  return r.righe.map(x => `<div class="calc-r"><span class="n">${esc(x.nome)}${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</span><span class="q"><b>${fmtNum(x.qta)}</b> ${esc(x.um)}${x.peso ? `<small>circa ${esc(x.peso)}</small>` : ''}</span></div>`).join('') +
     (r.dettaglio ? `<p class="calc-det">${esc(r.dettaglio)}</p>` : '') +
     (r.betonata ? `<div class="calc-bet"><h3>In betoniera <small>${r.betonata.n} ${r.betonata.n === 1 ? 'betonata' : 'betonate'}, ognuna con:</small></h3>
       <ul>${r.betonata.righe.map(x => `<li><b>${fmtNum(x.qta)}</b> ${esc(x.um)} di ${esc(x.nome.toLowerCase())}</li>`).join('')}</ul>

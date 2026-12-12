@@ -16,6 +16,12 @@ function betonata(v, m3, inerti) {
     ...inerti.map(([nome, perM3]) => ({ nome, qta: Math.max(1, Math.round(vol * perM3 * 1000 / v.badile)), um: 'badilate' })),
     { nome: 'Acqua', qta: Math.round(vol * v.acqua), um: 'litri circa' }] };
 }
+/* Peso accanto ai metri cubi: sotto la tonnellata in kg, sopra in tonnellate (arrotondato a 10 kg). */
+const tonda = kg => Math.round(kg / 10) * 10;
+export const peso = kg => { const r = tonda(kg); return r < 1000 ? `${f(r, 0)} kg` : `${f(r / 1000, 1)} t (${f(r, 0)} kg)`; };
+const pesoBreve = kg => { const r = tonda(kg); return r < 1000 ? `${f(r, 0)} kg` : `${f(r / 1000, 1)} t`; };
+const m3Riga = (nome, m3, tm3) => ({ nome, qta: Math.round(m3 * 100) / 100, um: 'm³', peso: peso(m3 * tm3 * 1000) });
+const PSAB = { k: 'psab', l: 'Peso sabbia', um: 't/m³', def: '1,5' };
 const MQ = { k: 'mq', l: 'Superficie', um: 'mq', conti: true };
 const SACCO = { k: 'sacco', l: 'Sacco', um: 'kg', def: '25' };
 
@@ -27,18 +33,18 @@ export const CALCOLI = [
     fn: v => { const kg = v.mq * v.cm * v.kgmqcm; return { righe: [sacchi('Massetto pronto', kg, v.sacco)], dettaglio: `${f(v.mq * v.cm / 100, 2)} m³ di massetto` }; } },
   { id: 'massetto-trad', nome: 'Massetto tradizionale', desc: 'cemento e sabbia, impastato in cantiere', area: 'pavimento',
     campi: [MQ, { k: 'cm', l: 'Spessore', um: 'cm', def: '5' }],
-    rese: [{ k: 'cem', l: 'Cemento per m³', um: 'kg', def: '300' }, { k: 'sab', l: 'Sabbia per m³', um: 'm³', def: '1' }, SACCO, ...BET, { k: 'acqua', l: 'Acqua per m³', um: 'litri', def: '110' }],
-    fn: v => { const m3 = v.mq * v.cm / 100; return { righe: [sacchi('Cemento', m3 * v.cem, v.sacco), { nome: 'Sabbia', qta: Math.round(m3 * v.sab * 100) / 100, um: 'm³' }], dettaglio: `${f(m3)} m³ di massetto · impasto umido, non bagnato`, betonata: betonata(v, m3, [['Sabbia', v.sab]]) }; } },
+    rese: [{ k: 'cem', l: 'Cemento per m³', um: 'kg', def: '300' }, { k: 'sab', l: 'Sabbia per m³', um: 'm³', def: '1' }, SACCO, ...BET, { k: 'acqua', l: 'Acqua per m³', um: 'litri', def: '110' }, PSAB],
+    fn: v => { const m3 = v.mq * v.cm / 100; return { righe: [sacchi('Cemento', m3 * v.cem, v.sacco), m3Riga('Sabbia', m3 * v.sab, v.psab)], dettaglio: `${f(m3)} m³ di massetto, circa ${pesoBreve(m3 * 2000)} · impasto umido, non bagnato`, betonata: betonata(v, m3, [['Sabbia', v.sab]]) }; } },
   { id: 'autolivellante', nome: 'Autolivellante', desc: 'lisciatura del sottofondo', area: 'pavimento',
     campi: [MQ, { k: 'mm', l: 'Spessore', um: 'mm', def: '5' }],
     rese: [{ k: 'kgmqmm', l: 'Consumo per mm', um: 'kg/mq', def: '1,6' }, SACCO],
     fn: v => { const kg = v.mq * v.mm * v.kgmqmm; return { righe: [sacchi('Autolivellante', kg, v.sacco)], dettaglio: '' }; } },
   { id: 'calcestruzzo', nome: 'Calcestruzzo', desc: 'getto fatto in betoniera', area: 'pavimento',
     campi: [MQ, { k: 'cm', l: 'Spessore', um: 'cm', def: '10' }],
-    rese: [{ k: 'cem', l: 'Cemento per m³', um: 'kg', def: '300' }, { k: 'sab', l: 'Sabbia per m³', um: 'm³', def: '0,4' }, { k: 'ghi', l: 'Ghiaia per m³', um: 'm³', def: '0,8' }, SACCO, ...BET, { k: 'acqua', l: 'Acqua per m³', um: 'litri', def: '170' }],
-    fn: v => { const m3 = v.mq * v.cm / 100; const r2 = n => Math.round(n * 100) / 100;
-      return { righe: [sacchi('Cemento', m3 * v.cem, v.sacco), { nome: 'Sabbia', qta: r2(m3 * v.sab), um: 'm³' }, { nome: 'Ghiaia', qta: r2(m3 * v.ghi), um: 'm³' }],
-        dettaglio: `${f(m3)} m³ di calcestruzzo` + (m3 > 2 ? ' · oltre 2 m³ conviene farlo arrivare dalla centrale' : ''),
+    rese: [{ k: 'cem', l: 'Cemento per m³', um: 'kg', def: '300' }, { k: 'sab', l: 'Sabbia per m³', um: 'm³', def: '0,4' }, { k: 'ghi', l: 'Ghiaia per m³', um: 'm³', def: '0,8' }, SACCO, ...BET, { k: 'acqua', l: 'Acqua per m³', um: 'litri', def: '170' }, PSAB, { k: 'pghi', l: 'Peso ghiaia', um: 't/m³', def: '1,6' }],
+    fn: v => { const m3 = v.mq * v.cm / 100;
+      return { righe: [sacchi('Cemento', m3 * v.cem, v.sacco), m3Riga('Sabbia', m3 * v.sab, v.psab), m3Riga('Ghiaia', m3 * v.ghi, v.pghi)],
+        dettaglio: `${f(m3)} m³ di calcestruzzo, circa ${pesoBreve(m3 * 2400)}` + (m3 > 2 ? ' · oltre 2 m³ conviene farlo arrivare dalla centrale' : ''),
         betonata: betonata(v, m3, [['Sabbia', v.sab], ['Ghiaia', v.ghi]]) }; } },
   { id: 'intonaco', nome: 'Intonaco', desc: 'premiscelato in sacchi, togli porte e finestre', area: 'pareti',
     campi: [MQ, { k: 'cm', l: 'Spessore', um: 'cm', def: '1,5' }],
@@ -113,5 +119,5 @@ export function testoCalcolo(id, valori = {}) {
   if (!r.righe.length) return '';
   const dati = c.campi.map(k => { const n = pos(valori[k.k] ?? k.def); return k.k === 'mq' ? `${f(n)} mq` : `${k.l.toLowerCase()} ${f(n)}${k.um ? ' ' + k.um : ''}`; }).join(', ');
   const bet = r.betonata ? `\nIn betoniera: ${r.betonata.n} ${r.betonata.n === 1 ? 'betonata' : 'betonate'}, ognuna con ${r.betonata.righe.map(x => `${f(x.qta)} ${x.um} di ${x.nome.toLowerCase()}`).join(', ')}` : '';
-  return `${c.nome}: ${dati}\n` + r.righe.map(x => `• ${x.nome}: ${f(x.qta)} ${x.um}${x.nota ? ` (${x.nota})` : ''}`).join('\n') + bet + '\n(quantità indicative, con rese medie)';
+  return `${c.nome}: ${dati}\n` + r.righe.map(x => `• ${x.nome}: ${f(x.qta)} ${x.um}${x.peso ? `, circa ${x.peso}` : ''}${x.nota ? ` (${x.nota})` : ''}`).join('\n') + bet + '\n(quantità indicative, con rese medie)';
 }

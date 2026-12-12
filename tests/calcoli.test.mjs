@@ -66,6 +66,18 @@ test('il testo per il fornitore dice anche come caricare la betoniera', () => {
   assert.match(t, /In betoniera: 12 betonate, ognuna con 1 sacco da 25 kg di cemento, 19 badilate di sabbia, 9 litri circa di acqua/);
 });
 
+test('accanto ai metri cubi anche il peso in kg o tonnellate', () => {
+  const m = calcola('massetto-trad', { mq: '20', cm: '5' });
+  assert.equal(riga(m, 'Sabbia').peso, '1,5 t (1.500 kg)');
+  assert.match(m.dettaglio, /^1 m³ di massetto, circa 2 t/);
+  const c = calcola('calcestruzzo', { mq: '10', cm: '10' });
+  assert.equal(riga(c, 'Sabbia').peso, '600 kg');
+  assert.equal(riga(c, 'Ghiaia').peso, '1,3 t (1.280 kg)');
+  assert.match(c.dettaglio, /^1 m³ di calcestruzzo, circa 2,4 t/);
+  assert.equal(riga(calcola('massetto-trad', { mq: '20', cm: '5', psab: '1,7' }), 'Sabbia').peso, '1,7 t (1.700 kg)');
+  assert.match(testoCalcolo('massetto-trad', { mq: '20', cm: '5' }), /• Sabbia: 1 m³, circa 1,5 t \(1\.500 kg\)/);
+});
+
 test('autolivellante, intonaco, rasatura, colla', () => {
   assert.equal(calcola('autolivellante', { mq: '30', mm: '5' }).righe[0].qta, 10); // 240 kg
   assert.equal(calcola('intonaco', { mq: '50', cm: '1,5' }).righe[0].qta, 42); // 1050 kg

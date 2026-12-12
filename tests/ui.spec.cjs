@@ -409,6 +409,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('calcoli: «Rimetti i valori medi» torna a 25 kg', (await page.inputValue('[data-calc="sacco"]')) === '25' && /64/.test(await page.textContent('#calc-ris')));
     await page.click('[data-act="calcSel"][data-id="massetto-trad"]');
     await page.fill('[data-calc="mq"]', '20'); await page.fill('[data-calc="cm"]', '5');
+    const ton = await page.textContent('#calc-ris').catch(() => '');
+    check('calcoli: accanto ai m³ di sabbia anche il peso', /1\s*m³\s*circa 1,5 t \(1\.500 kg\)/.test(ton) && /circa 2 t/.test(ton), ton.slice(0, 200));
     const bet = await page.textContent('#calc-ris .calc-bet').catch(() => '');
     check('calcoli: massetto in betoniera con betonate, badilate e acqua', /12 betonate/.test(bet) && /19\s*badilate di sabbia/.test(bet) && /1\s*sacco da 25 kg di cemento/.test(bet) && /9\s*litri circa di acqua/.test(bet), bet);
     await page.click('[data-act="calcSel"][data-id="intonaco"]');
