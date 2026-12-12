@@ -2,6 +2,7 @@
 // Uso: node tests/locale.spec.cjs   (da nazifoski-app/)
 const { chromium, devices } = require('playwright');
 const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
+const apriListino = async p => { await apriImpostazioni(p); await p.click('#main [data-view="listino"]'); await p.waitForSelector('#lq'); };
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -57,7 +58,7 @@ function serve() {
   await page.waitForSelector('[data-open]', { timeout: 10000 }).catch(() => {});
   check('dopo la riapertura il preventivo c\'è ancora', await page.isVisible('text=Cliente sul telefono'));
   check('dopo la riapertura il totale è giusto (20 × 16 + IVA 10%)', (await page.textContent('.row .amt').catch(() => '')).includes('€ 352,00'));
-  await page.click('#bottomnav [data-view="listino"]');
+  await apriListino(page);
   check('dopo la riapertura il listino importato c\'è', await page.isVisible('text=Tinteggiatura due mani'));
   await apriImpostazioni(page);
   check('le impostazioni importate restano (firme)', await page.isChecked('#s-firma'));

@@ -6,6 +6,7 @@ import { righeDaPdf, leggiPreventivo, categoriaDa } from './pdfimport.js';
 import { LISTINO_RIMINI, pianoListino, doppioniListino } from './listino-rimini.js';
 import { fineLavori, spostaLavorativi, durataDaTesto, scadenzeDaCantiere, icsCantiere, lavorativo, lunediDi, agendaSettimana, daProgrammare, cantieri, giornoLavoro } from './agenda.js';
 import { areeStanza, espressione, perimetro, totaliStanze, LAVORAZIONI, vociPerLavorazione, sezioniDaRilievo, materiali, testoMateriali } from './misure.js';
+import { CALCOLI, calcoloDa, calcola, testoCalcolo, valoriIniziali } from './calcoli.js';
 import { VERSIONE } from './versione.js';
 import { firebaseConfig } from '../firebase-config.js';
 
@@ -307,6 +308,94 @@ function write(coll, id, data) {
   });
 }
 
+/* ---------- Calcoli di cantiere ---------- */
+// Si ricordano l'ultimo calcolo e i numeri scritti, solo su questo telefono.
+const CALC_KEY = 'nz-calcoli';
+function statoCalc() {
+  if (!S.calc) {
+    let d = null; try { d = JSON.parse(localStorage.getItem(CALC_KEY) || 'null'); } catch (e) {}
+    S.calc = { id: d && d.id && CALCOLI.some(c => c.id === d.id) ? d.id : CALCOLI[0].id, val: (d && d.val) || {} };
+  }
+  return S.calc;
+}
+function salvaCalc() { try { localStorage.setItem(CALC_KEY, JSON.stringify(S.calc)); } catch (e) {} }
+const valoriCalc = id => ({ ...valoriIniziali(id), ...(statoCalc().val[id] || {}) });
+const mqStanza = (st, area) => { const a = areeStanza(st); return area === 'pareti+soffitto' ? a.pareti + a.soffitto : (a[area] || 0); };
+function renderCalcoli() {
+  const st = statoCalc();
+  main.innerHTML = `
+    <div class="head"><div class="head-t"><span class="eyebrow">Quanto materiale comprare</span><h1>Calcoli</h1></div></div>
+    <div class="calc-chips" role="group" aria-label="Che cosa calcolare">${CALCOLI.map(c => `<button class="chip" type="button" data-act="calcSel" data-id="${c.id}" aria-pressed="${c.id === st.id}">${esc(c.nome)}</button>`).join('')}</div>
+    <section class="card calc" id="calc">${calcHtml(st.id)}</section>`;
+  const riga = $('.calc-chips'), sel = $('.calc-chips [aria-pressed="true"]');
+  if (riga && sel && sel.offsetLeft + sel.offsetWidth > riga.clientWidth) riga.scrollLeft = sel.offsetLeft - 24;
+  enter();
+}
+function campoCalc(k, v) {
+  const um = k.um ? `<em aria-hidden="true">${esc(k.um)}</em>` : '';
+  return `<label class="field"><span>${esc(k.l)}</span><span class="calc-in"><input class="in r" data-calc="${k.k}" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${esc(k.l + (k.um ? ' in ' + k.um : ''))}"${k.conti ? ' placeholder="es. 4,25*3,9"' : ''} value="${esc(v[k.k] ?? '')}"${k.um ? ` style="padding-right:${(1.1 + k.um.length * 0.6).toFixed(1)}em"` : ''}>${um}</span></label>`;
+}
+function calcHtml(id) {
+  const c = calcoloDa(id), v = valoriCalc(id);
+  return `<h2>${esc(c.nome)} <small>${esc(c.desc)}</small></h2>
+    ${rilieviCalcHtml(c)}
+    <div class="calc-campi">${c.campi.map(k => campoCalc(k, v)).join('')}</div>
+    <div class="calc-ris" id="calc-ris" aria-live="polite">${risCalcHtml(id, v)}</div>
+    ${c.rese.length ? `<details class="calc-rese"><summary>Rese e confezioni <small>valori medi: cambiali se il tuo prodotto è diverso</small></summary>
+      <div class="calc-campi">${c.rese.map(k => campoCalc(k, v)).join('')}</div>
+      <button class="btn" type="button" data-act="calcReset">Rimetti i valori medi</button></details>` : ''}
+    <button class="btn" type="button" data-act="calcShare">${IC.share} Manda al fornitore</button>`;
+}
+function rilieviCalcHtml(c) {
+  const rl = S.misure.filter(r => (r.stanze || []).some(st => mqStanza(st, c.area) > 0));
+  if (!rl.length) return '';
+  const opt = rl.map(r => {
+    const st = r.stanze.filter(x => mqStanza(x, c.area) > 0), tot = st.reduce((a, x) => a + mqStanza(x, c.area), 0);
+    return `<option value="${esc(r.id)}|*">${esc(r.nome || 'Rilievo')}: tutto, ${fmtNum(tot)} mq</option>` +
+      (st.length > 1 ? st.map(x => `<option value="${esc(r.id)}|${r.stanze.indexOf(x)}">\u2003${esc(x.nome || 'Stanza')}: ${fmtNum(mqStanza(x, c.area))} mq</option>`).join('') : '');
+  }).join('');
+  const cosa = { pavimento: 'pavimento', pareti: 'pareti, senza porte e finestre', 'pareti+soffitto': 'pareti e soffitti' }[c.area] || 'superficie';
+  return `<label class="field calc-rl"><span>Prendi i mq da un rilievo <small>${cosa}</small></span><select class="in" id="calc-rl"><option value="">Scegli…</option>${opt}</select></label>`;
+}
+function risCalcHtml(id, v) {
+  const r = calcola(id, v);
+  if (!r.righe.length) return `<p class="calc-vuoto">Scrivi ${esc(r.manca.map(x => x.toLowerCase()).join(', '))} e qui vedi quanto comprare.</p>`;
+  return r.righe.map(x => `<div class="calc-r"><span class="n">${esc(x.nome)}${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</span><span class="q"><b>${fmtNum(x.qta)}</b> ${esc(x.um)}</span></div>`).join('') +
+    (r.dettaglio ? `<p class="calc-det">${esc(r.dettaglio)}</p>` : '');
+}
+function onCalcInput(t) {
+  const st = statoCalc();
+  if (t.id === 'calc-rl') {
+    const [rid, si] = t.value.split('|'), r = S.misure.find(x => x.id === rid), inp = $('[data-calc="mq"]');
+    if (!r || !inp) return;
+    const c = calcoloDa(st.id), stanze = si === '*' ? r.stanze : [r.stanze[+si]].filter(Boolean);
+    inp.value = String(round2(stanze.reduce((a, x) => a + mqStanza(x, c.area), 0))).replace('.', ',');
+    t = inp;
+  }
+  if (!t.dataset.calc) return;
+  (st.val[st.id] = st.val[st.id] || {})[t.dataset.calc] = t.value; salvaCalc();
+  $('#calc-ris').innerHTML = risCalcHtml(st.id, valoriCalc(st.id));
+}
+async function onActCalcoli(act, b) {
+  const st = statoCalc();
+  if (act === 'calcSel') {
+    st.id = b.dataset.id; salvaCalc();
+    $$('[data-act="calcSel"]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.id === st.id)));
+    $('#calc').innerHTML = calcHtml(st.id); return true;
+  }
+  if (act === 'calcReset') {
+    const v = st.val[st.id] || {}; calcoloDa(st.id).rese.forEach(k => delete v[k.k]); salvaCalc();
+    $('#calc').innerHTML = calcHtml(st.id); const d = $('#calc .calc-rese'); if (d) d.open = true;
+    toast('Rimessi i valori medi'); return true;
+  }
+  if (act === 'calcShare') {
+    const testo = testoCalcolo(st.id, valoriCalc(st.id));
+    if (!testo) { toast('Scrivi prima le misure'); return true; }
+    await condividiTesto(testo); return true;
+  }
+  return false;
+}
+
 /* ---------- Navigazione ---------- */
 const main = $('#main');
 function go(view) {
@@ -333,6 +422,7 @@ function render(fromData) {
   if (S.view === 'agenda') return modal.hidden || !fromData ? renderAgenda() : null;
   if (S.view === 'misure') return S.rilievo ? (fromData ? null : renderRilievo()) : (fromData && $('#mq') ? renderMisureRows() : renderMisure());
   if (S.view === 'impostazioni') return fromData ? null : renderImpostazioni();
+  if (S.view === 'calcoli') return fromData && $('#calc') ? null : renderCalcoli();
   if (S.view === 'editor') return fromData ? refreshEditorData() : renderEditor();
 }
 function enter() { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { main.classList.remove('view-enter'); void main.offsetWidth; main.classList.add('view-enter'); } }
@@ -816,6 +906,7 @@ main.addEventListener('input', e => {
   const t = e.target;
   if (S.view === 'impostazioni' && t.dataset.set) return onSettingInput(t);
   if (S.view === 'misure' && S.rilievo) return onRilievoInput(t);
+  if (S.view === 'calcoli') return onCalcInput(t);
   if (S.view !== 'editor' || !S.current) return;
   const p = S.current;
   if (t.dataset.f) {
@@ -873,6 +964,7 @@ async function onAct(b) {
   chiudiMenu();
   if (act === 'seg') { mostraSeg(b.dataset.seg); return; }
   if (S.view === 'misure' && (await onActMisure(act, b))) return;
+  if (S.view === 'calcoli' && (await onActCalcoli(act, b))) return;
   if (S.view === 'editor' && p && p.firma && ATTI_CONTENUTO.includes(act)) { revisionePerModificare(); return; }
   if (act === 'new') { if (S.modelli.length) return scegliModello(); const np = nuovoPreventivo(); openEditor(np); saveCurrent(); return; }
   if (act === 'modelli') return scegliModello();
@@ -1244,7 +1336,10 @@ function matHtml(r) {
 }
 async function mandaMateriali() {
   const r = S.rilievo; if (!r) return;
-  const testo = testoMateriali(r.nome, materiali(r.stanze));
+  await condividiTesto(testoMateriali(r.nome, materiali(r.stanze)));
+}
+/* Condivisione dell'iPhone (WhatsApp, Messaggi, Mail…); dove non c'è, WhatsApp. */
+async function condividiTesto(testo) {
   try { if (navigator.share) { await navigator.share({ text: testo }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   location.href = 'https://wa.me/?text=' + encodeURIComponent(testo);
 }
@@ -1832,7 +1927,7 @@ async function openPreview(versione, { variante } = {}) {
 /* ---------- Listino ---------- */
 function renderListino() {
   main.innerHTML = `
-    <div class="head"><div class="head-t"><span class="eyebrow">Voci pronte da riusare</span><h1>Listino</h1></div>
+    <div class="head"><div class="head-t"><button class="torna" type="button" data-view="impostazioni">${IC.back}Impostazioni</button><h1>Listino</h1></div>
       <div class="head-actions"><button class="btn" type="button" data-act="lRimini">Prezzi medi Rimini</button><button class="btn primary" type="button" data-act="lNew">${IC.plus} Nuova voce</button></div></div>
     <div class="toolbar"><input class="in search" id="lq" type="search" enterkeyhint="search" placeholder="Cerca lavorazione o categoria" value="${esc(S.lq)}" aria-label="Cerca nel listino"></div>
     <div class="tbl" id="lrows"></div>`;
@@ -1982,6 +2077,10 @@ function renderImpostazioni() {
   main.innerHTML = `
     <div class="head"><div><span class="eyebrow">Valgono per tutti i nuovi preventivi</span><h1>Impostazioni</h1></div><span class="savestate" id="saveState" aria-live="polite"></span></div>
     <div class="settings">
+      <section class="card">
+        <h2>Listino prezzi <small>le voci pronte da riusare nei preventivi</small></h2>
+        <button class="btn" type="button" data-view="listino">${IC.list} Apri il listino · ${S.listino.length} ${S.listino.length === 1 ? 'voce' : 'voci'}</button>
+      </section>
       ${u.locale ? `<section class="card">
         <h2>Dati solo su questo telefono</h2>
         <p class="help" style="margin:0 0 12px">L'archivio online non è ancora collegato: preventivi, listino e clienti sono salvati solo su questo dispositivo. Fai spesso una copia di sicurezza. Quando colleghi Firebase (ISTRUZIONI, passo 1) potrai trasferirli online.</p>

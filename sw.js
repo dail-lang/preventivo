@@ -4,7 +4,7 @@
 const VERSION = 'nazifoski-dev';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'firebase-config.js',
-  'js/app.js', 'js/calc.js', 'js/store.js', 'js/auth.js', 'js/pwa.js', 'js/pdf.js', 'js/pdfimport.js', 'js/assets.js', 'js/listino-rimini.js', 'js/versione.js', 'js/misure.js', 'js/firma.js', 'js/foto.js', 'js/modelli-pronti.js', 'js/agenda.js',
+  'js/app.js', 'js/calc.js', 'js/store.js', 'js/auth.js', 'js/pwa.js', 'js/pdf.js', 'js/pdfimport.js', 'js/assets.js', 'js/listino-rimini.js', 'js/versione.js', 'js/misure.js', 'js/firma.js', 'js/foto.js', 'js/modelli-pronti.js', 'js/agenda.js', 'js/calcoli.js',
   'vendor/pdfmake.min.js', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'fonts/space-grotesk-latin-500-normal.woff2', 'fonts/space-grotesk-latin-700-normal.woff2',
   'img/logo.png', 'img/logo-chiaro.png',

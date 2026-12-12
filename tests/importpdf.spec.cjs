@@ -2,6 +2,7 @@
 // Uso: node tests/importpdf.spec.cjs   (da nazifoski-app/; prima: node tests/genera-pdf-prova.cjs)
 const { chromium, devices } = require('playwright');
 const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
+const apriListino = async p => { await apriImpostazioni(p); await p.click('#main [data-view="listino"]'); await p.waitForSelector('#lq'); };
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -78,7 +79,7 @@ function serve() {
   check('stato scelto in revisione (accettato)', rows.some(r => r.includes('Condominio Le Vele') && r.includes('Accettato')));
   check('correzione fatta in revisione salvata', rows.some(r => r.includes('Ristrutturazione appartamento via Roma')));
   check('totale del preventivo importato', rows.some(r => r.includes('Mario Rossi') && r.includes('€ 3.531,00')));
-  await page.click('#bottomnav [data-view="listino"]');
+  await apriListino(page);
   check('listino: voce con prezzo e categoria', await page.isVisible('.cat:has-text("Demolizioni e rimozioni")') && await page.isVisible('.li:has-text("Demolizione pavimenti e rivestimenti esistenti") .p:has-text("€ 18,00")'));
   check('listino: voce del preventivo saltato non aggiunta', !(await page.isVisible('text=Tinteggiatura soggiorno')));
   await page.click('#bottomnav [data-view="clienti"]');

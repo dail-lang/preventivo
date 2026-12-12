@@ -2,6 +2,7 @@
 // Uso: node tests/ui.spec.cjs   (da nazifoski-app/). Screenshot in tests/out/.
 const { chromium, devices } = require('playwright');
 const apriImpostazioni = async p => { const tab = await p.$('#bottomnav [data-view="lista"]'); if (tab && await tab.isVisible()) { await tab.click(); await p.waitForTimeout(150); } await p.locator('[data-view="impostazioni"]:visible').first().click(); };
+const apriListino = async p => { await apriImpostazioni(p); await p.click('#main [data-view="listino"]'); await p.waitForSelector('#lq'); };
 const fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -83,8 +84,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check(`${device}: pulsanti almeno 44px`, small.length === 0, small.join(' | '));
     await page.screenshot({ path: path.join(OUT, `${tag}-lista.png`) });
 
-    await page.click('#bottomnav [data-view="listino"]');
-    check(`${device}: la barra porta al listino`, await page.isVisible('h1:has-text("Listino")'));
+    await apriListino(page);
+    check(`${device}: dalle impostazioni si apre il listino`, await page.isVisible('h1:has-text("Listino")'));
     await page.click('#bottomnav [data-view="lista"]');
 
     await page.click('[data-act="new"]');
@@ -148,7 +149,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     ];
     const { page, ctx, errors } = await open(browser, 'Pixel 7', s);
     await page.waitForSelector('[data-open]');
-    await page.click('#bottomnav [data-view="listino"]');
+    await apriListino(page);
     await page.click('[data-act="lRimini"]').catch(() => {});
     await page.click('[data-close="ok"]').catch(() => {});
     await page.waitForTimeout(400);
@@ -384,6 +385,56 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 2g4. Calcoli di cantiere: «quanti sacchi per un massetto da 4 cm?»; il listino passa nelle impostazioni
+  {
+    const s = seedBase();
+    s.misure = [{ id: 'r1', nome: 'Casa Bianchi', data: '2026-12-10', stanze: [
+      { id: 's1', nome: 'Soggiorno', l: '5', p: '4', h: '2,7', aperture: [] }, { id: 's2', nome: 'Bagno', l: '2,5', p: '2', h: '2,7', aperture: [] }] }];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]');
+    const ordine = await page.$$eval('#bottomnav [data-view]', a => a.map(x => x.dataset.view).join(','));
+    check('calcoli: in basso al posto del listino', ordine === 'lista,agenda,misure,calcoli,clienti', ordine);
+    await page.click('#bottomnav [data-view="calcoli"]');
+    await page.waitForSelector('#calc');
+    check('calcoli: si apre sul massetto', /Massetto pronto/.test(await page.textContent('#calc h2')) && (await page.getAttribute('[data-act="calcSel"][data-id="massetto"]', 'aria-pressed')) === 'true');
+    check('calcoli: senza superficie chiede cosa manca', /superficie/i.test(await page.textContent('#calc-ris')));
+    await page.fill('[data-calc="mq"]', '20');
+    const r1 = await page.textContent('#calc-ris');
+    check('calcoli: massetto 20 mq da 4 cm = 64 sacchi da 25 kg', /64/.test(r1) && /sacchi da 25 kg/.test(r1) && /1\.600 kg/.test(r1), r1);
+    await page.click('#calc .calc-rese summary');
+    await page.fill('[data-calc="sacco"]', '30');
+    check('calcoli: cambiando il sacco cambia il risultato', /54/.test(await page.textContent('#calc-ris')) && /sacchi da 30 kg/.test(await page.textContent('#calc-ris')));
+    await page.click('[data-act="calcReset"]');
+    check('calcoli: «Rimetti i valori medi» torna a 25 kg', (await page.inputValue('[data-calc="sacco"]')) === '25' && /64/.test(await page.textContent('#calc-ris')));
+    await page.click('[data-act="calcSel"][data-id="intonaco"]');
+    check('calcoli: si passa all\'intonaco', /Intonaco/.test(await page.textContent('#calc h2')));
+    const opz = await page.$$eval('#calc-rl option', a => a.map(o => o.textContent));
+    check('calcoli: mq presi da un rilievo (pareti per l\'intonaco)', opz.some(o => /Casa Bianchi/.test(o) && /72,9 mq/.test(o)), JSON.stringify(opz));
+    await page.selectOption('#calc-rl', { index: 1 });
+    check('calcoli: scelto il rilievo, la superficie si compila', (await page.inputValue('[data-calc="mq"]')) === '72,9' && /sacchi/.test(await page.textContent('#calc-ris')));
+    await page.evaluate(() => { window.__condiviso = null; navigator.share = d => { window.__condiviso = d; return Promise.resolve(); }; });
+    await page.click('[data-act="calcShare"]'); await page.waitForTimeout(200);
+    const cd = await page.evaluate(() => window.__condiviso);
+    check('calcoli: «Manda al fornitore» condivide il risultato', cd && /^Intonaco: 72,9 mq/.test(cd.text) && /sacchi da 25 kg/.test(cd.text), JSON.stringify(cd));
+    const largo = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth);
+    check('calcoli: niente che esce di lato', largo <= 0, String(largo));
+    const sp = await page.$$eval('#calc .field > span:first-child', a => a.map(e => Math.round(e.getBoundingClientRect().height)));
+    check('calcoli: etichette su una riga', sp.every(h => h <= 22), JSON.stringify(sp));
+    await page.reload(); await page.waitForSelector('[data-open]');
+    await page.click('#bottomnav [data-view="calcoli"]'); await page.waitForSelector('#calc');
+    check('calcoli: ricorda l\'ultimo calcolo e i numeri scritti', /Intonaco/.test(await page.textContent('#calc h2')) && (await page.inputValue('[data-calc="mq"]')) === '72,9');
+    await apriImpostazioni(page);
+    const bl = await page.textContent('#main [data-view="listino"]').catch(() => '');
+    check('impostazioni: c\'è il listino con il numero di voci', /listino · \d+ voc/i.test(bl), bl);
+    await page.click('#main [data-view="listino"]'); await page.waitForSelector('#lq');
+    check('listino: si apre dalle impostazioni', await page.isVisible('h1:has-text("Listino")'));
+    await page.click('#main .head [data-view="impostazioni"]');
+    check('listino: si torna alle impostazioni', await page.isVisible('h1:has-text("Impostazioni")'));
+    check('calcoli: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2g0. Listino: doppioni tolti da soli; scorrendo una voce a sinistra si elimina, con «Annulla»
   {
     const s = seedBase();
@@ -396,7 +447,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
-    await page.click('#bottomnav [data-view="listino"]');
+    await apriListino(page);
     await page.waitForSelector('[data-li]'); await page.waitForTimeout(300);
     const n = await page.$$eval('[data-li]', a => a.map(b => b.dataset.li).sort().join(','));
     check('listino: i doppioni si tolgono da soli', n === 'd1,v1,v2' || n === 'd2,v1,v2', n);
@@ -517,7 +568,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('voce: «Giù» dal menu sposta la voce', (await page.inputValue('[data-sez="0"] [data-voce="1"] [data-v="desc"]')).startsWith('Levigatura'));
     // dal listino: niente costo da compilare
     await page.click('.ed-top [data-act="back"]'); await page.waitForTimeout(400);
-    await page.click('#bottomnav [data-view="listino"]'); await page.click('.head [data-act="lNew"]').catch(() => {});
+    await apriListino(page); await page.click('.head [data-act="lNew"]').catch(() => {});
     await page.waitForSelector('#lf').catch(() => {});
     check('listino: niente campo costo', !(await page.$('#lf-k')));
     check('voce: nessun errore', errors.length === 0, errors.join(' | '));
@@ -707,8 +758,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     const ordine = await page.$$eval('#bottomnav [data-view]', a => a.map(x => x.dataset.view).join(','));
-    check('rilievi: «Misure» in basso, dopo Agenda', ordine === 'lista,agenda,misure,listino,clienti', ordine);
-    check('rilievi: «Misure» anche nel menu in alto', (await page.$$eval('.tabs [data-view]', a => a.map(x => x.dataset.view).join(','))) === 'lista,agenda,misure,listino,clienti,impostazioni');
+    check('rilievi: «Misure» in basso, dopo Agenda', ordine === 'lista,agenda,misure,calcoli,clienti', ordine);
+    check('rilievi: «Misure» anche nel menu in alto', (await page.$$eval('.tabs [data-view]', a => a.map(x => x.dataset.view).join(','))) === 'lista,agenda,misure,calcoli,listino,clienti,impostazioni');
     await page.locator('[data-view="misure"]:visible').first().click().catch(() => {});
     await page.click('[data-act="mNew"]').catch(() => {});
     await page.waitForSelector('#rl-nome').catch(() => {});
