@@ -407,6 +407,10 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('calcoli: cambiando il sacco cambia il risultato', /54/.test(await page.textContent('#calc-ris')) && /sacchi da 30 kg/.test(await page.textContent('#calc-ris')));
     await page.click('[data-act="calcReset"]');
     check('calcoli: «Rimetti i valori medi» torna a 25 kg', (await page.inputValue('[data-calc="sacco"]')) === '25' && /64/.test(await page.textContent('#calc-ris')));
+    await page.click('[data-act="calcSel"][data-id="massetto-trad"]');
+    await page.fill('[data-calc="mq"]', '20'); await page.fill('[data-calc="cm"]', '5');
+    const bet = await page.textContent('#calc-ris .calc-bet').catch(() => '');
+    check('calcoli: massetto in betoniera con betonate, badilate e acqua', /12 betonate/.test(bet) && /19\s*badilate di sabbia/.test(bet) && /1\s*sacco da 25 kg di cemento/.test(bet) && /9\s*litri circa di acqua/.test(bet), bet);
     await page.click('[data-act="calcSel"][data-id="intonaco"]');
     check('calcoli: si passa all\'intonaco', /Intonaco/.test(await page.textContent('#calc h2')));
     const opz = await page.$$eval('#calc-rl option', a => a.map(o => o.textContent));

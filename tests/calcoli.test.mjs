@@ -45,6 +45,27 @@ test('calcestruzzo: 10 mq da 10 cm = 1 m³ → 12 sacchi, 0,4 sabbia, 0,8 ghiaia
   assert.equal(riga(r, 'Ghiaia').qta, 0.8);
 });
 
+test('massetto in betoniera: 1 sacco, 19 badilate di sabbia, 9 l d\'acqua per betonata', () => {
+  const r = calcola('massetto-trad', { mq: '20', cm: '5' }); // 1 m³ → 12 sacchi
+  assert.equal(r.betonata.n, 12);
+  assert.deepEqual(r.betonata.righe.map(x => [x.nome, x.qta, x.um]), [['Cemento', 1, 'sacco da 25 kg'], ['Sabbia', 19, 'badilate'], ['Acqua', 9, 'litri circa']]);
+  const r2 = calcola('massetto-trad', { mq: '20', cm: '5', sacchiBet: '2', badile: '5' });
+  assert.equal(r2.betonata.n, 6);
+  assert.deepEqual(r2.betonata.righe.map(x => x.qta), [2, 33, 18]);
+});
+
+test('calcestruzzo in betoniera: 7 badilate di sabbia e 15 di ghiaia per sacco', () => {
+  const r = calcola('calcestruzzo', { mq: '10', cm: '10' });
+  assert.equal(r.betonata.n, 12);
+  assert.deepEqual(r.betonata.righe.map(x => [x.nome, x.qta]), [['Cemento', 1], ['Sabbia', 7], ['Ghiaia', 15], ['Acqua', 14]]);
+  assert.equal(calcola('massetto', { mq: '20', cm: '4' }).betonata, undefined);
+});
+
+test('il testo per il fornitore dice anche come caricare la betoniera', () => {
+  const t = testoCalcolo('massetto-trad', { mq: '20', cm: '5' });
+  assert.match(t, /In betoniera: 12 betonate, ognuna con 1 sacco da 25 kg di cemento, 19 badilate di sabbia, 9 litri circa di acqua/);
+});
+
 test('autolivellante, intonaco, rasatura, colla', () => {
   assert.equal(calcola('autolivellante', { mq: '30', mm: '5' }).righe[0].qta, 10); // 240 kg
   assert.equal(calcola('intonaco', { mq: '50', cm: '1,5' }).righe[0].qta, 42); // 1050 kg
