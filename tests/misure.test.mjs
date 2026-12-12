@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areeStanza, espressione } from '../js/misure.js';
+import { areeStanza, espressione, materiali, testoMateriali } from '../js/misure.js';
 import { num } from '../js/calc.js';
 
 const st = { l: 4, p: 3.5, h: 2.7, aperture: [{ l: 0.8, h: 2.1, n: 2 }] };
@@ -51,4 +51,23 @@ test('sezioniDaRilievo: una sezione per stanza, quantità calcolate, prezzi scel
   assert.equal(sez[0].voci[0].misure[0].l, 4, 'la voce ricorda le misure della stanza');
   assert.ok(sez[0].id && sez[0].voci[0].id && sez[0].voci[0].id !== sez[0].voci[1].id);
   assert.deepEqual(sezioniDaRilievo({ stanze: [] }, scelte, () => 'x'), []);
+});
+
+test('materiali: dal rilievo pittura, piastrelle, colla, fugante e battiscopa (rese medie)', () => {
+  // 5 × 4 × 2,70 con una porta 0,8 × 2,1 e una finestra 1,2 × 1,4
+  const stanze = [{ l: '5', p: '4', h: '2,70', aperture: [{ l: '0,8', h: '2,1', n: '1' }, { l: '1,2', h: '1,4', n: '1' }] }];
+  const m = materiali(stanze);
+  const per = k => m.find(x => x.k === k);
+  // pareti 2*(9)*2,7 - 1,68 - 1,68 = 45,24; soffitto 20 → 65,24 mq × 2 mani / 9 mq/l = 14,5 → 15 l → 2 secchi da 14 l
+  assert.equal(per('pittura').qta, 15); assert.match(per('pittura').confezioni, /2 secchi da 14 l/);
+  assert.equal(per('piastrelle').qta, 22, '20 mq + 10% = 22');
+  assert.equal(per('colla').qta, 4, '20 mq × 4 kg = 80 kg → 4 sacchi da 25 kg');
+  assert.equal(per('fugante').qta, 10, '20 × 0,5 = 10 kg');
+  // battiscopa: perimetro 18 − porta 0,8 = 17,2 + 10% = 18,92 → 19 ml (la finestra non conta)
+  assert.equal(per('battiscopa').qta, 19);
+  const t = testoMateriali('Casa Rossi', m);
+  assert.ok(t.startsWith('Materiali per Casa Rossi'), t);
+  assert.ok(t.includes('Idropittura') && t.includes('15 l') && t.includes('Battiscopa: 19 ml'), t);
+  assert.deepEqual(materiali([]), []);
+  assert.deepEqual(materiali([{ l: '', p: '', h: '' }]), []);
 });

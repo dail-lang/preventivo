@@ -1,11 +1,11 @@
 // Nazifoski Preventivi: interfaccia. Dati su Firestore (o in memoria con ?test=1).
-import { num, isExpr, calc, daConteggiare, DA_CONTEGGIARE, fmtEur, fmtNum, fmtDate, today, numStr, nextNumero, duplicati, round2, suggerisci, messaggioInvio, MESSAGGIO_BASE, daRichiamare, giorniDa, nuovaRevisione, ripristinaRevisione, calcMargine, qtaOf, rateDaTesto, ricalcolaRate, statoPagamenti, RATE_BASE, segnaRichiamato, modelloDa, daModello, nuovaVariante, totaleVariante, totaleExtra, documentoVariante, consuntivo, TIPI_SPESA } from './calc.js';
+import { num, isExpr, calc, daConteggiare, DA_CONTEGGIARE, fmtEur, fmtNum, fmtDate, today, numStr, nextNumero, duplicati, round2, suggerisci, messaggioInvio, MESSAGGIO_BASE, telefonoWa, daRichiamare, giorniDa, nuovaRevisione, ripristinaRevisione, calcMargine, qtaOf, rateDaTesto, ricalcolaRate, statoPagamenti, RATE_BASE, segnaRichiamato, modelloDa, daModello, nuovaVariante, totaleVariante, totaleExtra, documentoVariante, consuntivo, TIPI_SPESA } from './calc.js';
 import { createStore, importa, localeHasData, FB_URL } from './store.js';
 import { createAuth, isIosStandalone, messaggioErrore } from './auth.js';
 import { righeDaPdf, leggiPreventivo, categoriaDa } from './pdfimport.js';
 import { LISTINO_RIMINI, pianoListino, doppioniListino } from './listino-rimini.js';
 import { fineLavori, spostaLavorativi, durataDaTesto, scadenzeDaCantiere, icsCantiere, lavorativo, lunediDi, agendaSettimana, daProgrammare, cantieri, giornoLavoro } from './agenda.js';
-import { areeStanza, espressione, perimetro, totaliStanze, LAVORAZIONI, vociPerLavorazione, sezioniDaRilievo } from './misure.js';
+import { areeStanza, espressione, perimetro, totaliStanze, LAVORAZIONI, vociPerLavorazione, sezioniDaRilievo, materiali, testoMateriali } from './misure.js';
 import { VERSIONE } from './versione.js';
 import { firebaseConfig } from '../firebase-config.js';
 
@@ -63,6 +63,9 @@ const IC = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
   tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg>',
+  mappa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>',
   google: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>'
 };
 
@@ -537,6 +540,7 @@ function renderEditor() {
     </section>
     <section class="card">
       <h2>Cliente <small>se è in rubrica, i dati si compilano da soli</small></h2>
+      <div class="ed-az" id="ed-az">${azioniHtml(p)}</div>
       <div class="grid two">
         <label class="field"><span>Nome e cognome / Ragione sociale</span><input class="in" id="f-cnome" list="dl-clienti" autocomplete="off" autocapitalize="words" data-f="cliente.nome" value="${esc(p.cliente.nome)}"></label>
         <label class="field"><span>Indirizzo</span><input class="in" id="f-cind" autocomplete="off" data-f="cliente.indirizzo" value="${esc(p.cliente.indirizzo)}"></label>
@@ -753,6 +757,17 @@ document.addEventListener('mousedown', e => { if (e.target.closest('.sugg')) e.p
 main.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.v === 'desc') setTimeout(() => { if (!document.activeElement || !document.activeElement.closest('.sugg')) { const c = e.target.parentElement; const b = c && $('.sugg', c); if (b && document.activeElement !== e.target) b.remove(); } }, 200); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiSuggerimenti(); });
 
+/* Tasti rapidi: chiamare, scrivere su WhatsApp, farsi portare dal navigatore al cantiere. */
+function azioniHtml(p) {
+  const tel = String((p.cliente && p.cliente.telefono) || '').replace(/[^\d+]/g, ''), wa = telefonoWa(tel);
+  const dove = String(p.cantiere || '').trim() || String((p.cliente && p.cliente.indirizzo) || '').trim();
+  return [
+    tel ? `<a class="btn" data-az="tel" href="tel:${esc(tel)}">${IC.tel} Chiama</a>` : '',
+    wa ? `<a class="btn" data-az="wa" href="https://wa.me/${wa}" target="_blank" rel="noopener">${IC.wa} WhatsApp</a>` : '',
+    dove ? `<a class="btn" data-az="map" href="https://maps.apple.com/?q=${encodeURIComponent(dove)}" target="_blank" rel="noopener">${IC.mappa} ${String(p.cantiere || '').trim() ? 'Portami al cantiere' : 'Portami dal cliente'}</a>` : ''
+  ].join('');
+}
+function aggiornaAzioni() { const el = $('#ed-az'); if (el && S.current) el.innerHTML = azioniHtml(S.current); }
 function fillCliente(nome) {
   const c = S.clienti.find(x => (x.nome || '').trim().toLowerCase() === nome.trim().toLowerCase());
   if (!c) return;
@@ -807,6 +822,7 @@ main.addEventListener('input', e => {
     let v = t.value; if (t.dataset.t === 'num') v = v === '' ? '' : Number(v);
     setPath(p, t.dataset.f, v);
     if (t.dataset.f === 'cliente.nome') fillCliente(t.value);
+    if (/^(cliente\.(nome|telefono|indirizzo)|cantiere)$/.test(t.dataset.f)) aggiornaAzioni();
     if (t.dataset.f === 'stato' && v === 'inviato') { p.dataInvio = today(); delete p.richiamato; }
     if (t.dataset.f === 'stato') { const sh = $('#seg-hint'); if (sh) sh.hidden = mostraExtra(p); const ag = $('#agenda'); if (ag) ag.hidden = !mostraExtra(p) && !p.agenda; aggiornaAgenda(); const ex = $('#extra'); if (ex) ex.hidden = !mostraExtra(p); const sp = $('#spese'); if (sp) sp.hidden = !mostraExtra(p) && !(p.spese || []).length; }
     if (t.dataset.f === 'numero' && v !== '') { $('.ed-top h1').textContent = numStr(p); $('#dupwrap').innerHTML = dupNote(p); }
@@ -1161,7 +1177,7 @@ function renderMisureRows() {
   box.innerHTML = items.map(r => {
     const n = (r.stanze || []).length; const t = totaliStanze(r.stanze);
     const nomi = (r.stanze || []).map(s => s.nome).filter(Boolean).join(', ');
-    return `<button class="li" type="button" data-rl="${esc(r.id)}"><span class="d"><b style="font-weight:600">${esc(r.nome || 'Rilievo senza nome')}</b></span><span class="s">${n} ${n === 1 ? 'stanza' : 'stanze'}${nomi ? ' · ' + esc(nomi) : ''} · ${esc(fmtDate(r.data))}</span><span class="p">${mqTxt(t.pavimento)}</span></button>`;
+    return `<button class="li rlr" type="button" data-rl="${esc(r.id)}"><span class="d"><b style="font-weight:600">${esc(r.nome || 'Rilievo senza nome')}</b></span><span class="s">${n} ${n === 1 ? 'stanza' : 'stanze'}${nomi ? ' · ' + esc(nomi) : ''} · ${esc(fmtDate(r.data))}</span><span class="p">${mqTxt(t.pavimento)}</span></button>`;
   }).join('');
 }
 const nuovaStanza = h => ({ nome: '', l: '', p: '', h: h || '2,70', aperture: [] });
@@ -1186,8 +1202,9 @@ function stanzaHtml(s, i) {
     <div class="rl-h"><input class="in" data-k="nome" autocapitalize="sentences" value="${esc(s.nome || '')}" placeholder="Stanza ${i + 1} (es. Bagno)" aria-label="Nome della stanza"><button class="icon-btn del" type="button" data-act="mStDel" aria-label="Togli stanza">${IC.trash}</button></div>
     <div class="grid rl-dim">${f('l', 'Lunghezza m', 'es. 4')}${f('p', 'Larghezza m', 'es. 3,5')}${f('h', 'Altezza m', '2,70')}</div>
     ${(s.aperture || []).map((a, j) => `<div class="grid rl-ap" data-ap="${j}">
-      <label class="field"><span>Porta/finestra largh.</span><input class="in r" data-k="al" inputmode="decimal" value="${esc(a.l ?? '')}" placeholder="0,8"></label>
-      <label class="field"><span>Altezza</span><input class="in r" data-k="ah" inputmode="decimal" value="${esc(a.h ?? '')}" placeholder="2,1"></label>
+      <span class="rl-ap-t">Porta o finestra ${j + 1}</span>
+      <label class="field"><span>Larghezza m</span><input class="in r" data-k="al" inputmode="decimal" value="${esc(a.l ?? '')}" placeholder="0,8"></label>
+      <label class="field"><span>Altezza m</span><input class="in r" data-k="ah" inputmode="decimal" value="${esc(a.h ?? '')}" placeholder="2,1"></label>
       <label class="field"><span>Quante</span><input class="in r" data-k="an" inputmode="decimal" value="${esc(a.n ?? '')}" placeholder="1"></label>
       <button class="icon-btn del" type="button" data-act="mApDel" aria-label="Togli porta o finestra">${IC.x}</button></div>`).join('')}
     <button class="btn" type="button" data-act="mAp">${IC.plus} Porta o finestra da togliere</button>
@@ -1213,8 +1230,23 @@ function renderRilievo() {
     <div id="rl-stanze" class="rl-stanze">${(r.stanze || []).map(stanzaHtml).join('')}</div>
     <button class="btn rl-add" type="button" data-act="mStanza">${IC.plus} Aggiungi stanza</button>
     <section class="card rl-totc"><h2>Totale ${(r.stanze || []).length > 1 ? `di ${r.stanze.length} stanze` : ''}</h2><div class="rl-ris" id="rl-tot">${totHtml(r)}</div>
-      <button class="btn primary rl-prev" type="button" data-act="mPreventivo">${IC.doc} Crea preventivo con queste misure</button></section>`;
+      <button class="btn primary rl-prev" type="button" data-act="mPreventivo">${IC.doc} Crea preventivo con queste misure</button></section>
+    <section class="card rl-matc" id="rl-mat">${matHtml(r)}</section>`;
   enter();
+}
+function matHtml(r) {
+  const m = materiali(r.stanze);
+  if (!m.length) return '<h2>Materiali da comprare</h2><p class="rl-mat-v">Scrivi le misure delle stanze: qui compare la lista dei materiali.</p>';
+  return `<h2>Materiali da comprare <small>quantità indicative, con rese medie</small></h2>
+    <div class="rl-mat">${m.map(x => `<div class="rl-mat-r" data-mat="${x.k}"><span class="n">${esc(x.nome)}<small>${esc(x.come)}</small></span><span class="q"><b>${x.qta} ${esc(x.um)}</b>${x.confezioni ? `<small>${esc(x.confezioni)}</small>` : ''}</span></div>`).join('')}</div>
+    <button class="btn" type="button" data-act="mMat">${IC.share} Manda al fornitore</button>
+    <p class="rl-mat-v">Controlla le rese sulla scheda del prodotto: cambiano da marca a marca.</p>`;
+}
+async function mandaMateriali() {
+  const r = S.rilievo; if (!r) return;
+  const testo = testoMateriali(r.nome, materiali(r.stanze));
+  try { if (navigator.share) { await navigator.share({ text: testo }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(testo);
 }
 function totHtml(r) { const t = totaliStanze(r.stanze); return risultatiHtml(t, t.perimetro); }
 function onRilievoInput(t) {
@@ -1228,6 +1260,7 @@ function onRilievoInput(t) {
     else s[t.dataset.k] = t.value;
     const ris = $('.rl-ris', sEl); if (ris) ris.innerHTML = risultatiHtml(areeStanza(s), perimetro(s));
     $('#rl-tot').innerHTML = totHtml(r);
+    { const m = $('#rl-mat'); if (m) m.innerHTML = matHtml(r); }
   } else return;
   markRilievo();
 }
@@ -1250,6 +1283,7 @@ async function onActMisure(act, b) {
       r.stanze.splice(si, 1); if (!r.stanze.length) r.stanze.push(nuovaStanza()); ridisegna(); return true;
     }
     case 'mPreventivo': flushRilievo(); preventivoDaRilievo(r); return true;
+    case 'mMat': flushRilievo(); mandaMateriali(); return true;
     case 'mAp': r.stanze[si].aperture.push({ l: '', h: '', n: '1' }); ridisegna(`[data-st="${si}"] [data-ap="${r.stanze[si].aperture.length - 1}"] [data-k="al"]`); return true;
     case 'mApDel': r.stanze[si].aperture.splice(+b.closest('[data-ap]').dataset.ap, 1); ridisegna(); return true;
     case 'mDel':

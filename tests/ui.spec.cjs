@@ -328,6 +328,62 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 2fy. Misure sul telefono: niente scritte sovrapposte (elenco e porte/finestre)
+  {
+    const s = seedBase();
+    s.misure = [{ id: 'r1', nome: 'Appartamento Rossi, via Roma 3', data: '2026-12-10', stanze: [
+      { id: 's1', nome: 'Soggiorno con angolo cottura', l: '6,35', p: '4,80', h: '2,70', aperture: [{ l: '1,20', h: '2,40', n: '2' }] },
+      { id: 's2', nome: 'Camera matrimoniale', l: '4,25', p: '3,9', h: '2,7', aperture: [] }] }];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open]').catch(() => {});
+    await page.click('#bottomnav [data-view="misure"]');
+    await page.waitForSelector('[data-rl="r1"]');
+    const b = await page.$eval('[data-rl="r1"]', row => ['.d', '.s', '.p'].map(k => { const r = row.querySelector(k).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+    const sovr = (a, c) => Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1;
+    check('misure: in elenco nome, stanze e mq non si sovrappongono', !sovr(b[0], b[1]) && !sovr(b[0], b[2]) && !sovr(b[1], b[2]), JSON.stringify(b));
+    check('misure: le stanze vanno sotto il nome, i mq a destra', b[1].t >= b[0].b - 1 && b[2].l > b[0].l + 100, JSON.stringify(b));
+    await page.click('[data-rl="r1"]'); await page.waitForSelector('.rl-ap');
+    const lbl = await page.$$eval('.rl-ap label > span', a => a.map(e => Math.round(e.getBoundingClientRect().height)));
+    check('misure: etichette di porte e finestre su una riga sola', lbl.length === 3 && Math.max(...lbl) <= 22, JSON.stringify(lbl));
+    check('misure: porta o finestra con il suo titolo', /Porta o finestra 1/.test(await page.textContent('.rl-ap')));
+    // Materiali da comprare, calcolati dal rilievo e da mandare al fornitore
+    await page.evaluate(() => { window.__condiviso = null; navigator.share = d => { window.__condiviso = d; return Promise.resolve(); }; });
+    const mat = await page.textContent('#rl-mat').catch(() => '');
+    check('materiali: scheda con pittura, piastrelle, colla, fughe e battiscopa', ['Idropittura', 'Piastrelle', 'Colla', 'fughe', 'Battiscopa'].every(x => mat.includes(x)), mat.slice(0, 200));
+    const l0 = await page.textContent('#rl-mat [data-mat="pittura"] b');
+    await page.fill('[data-st="1"] [data-k="l"]', '8'); await page.waitForTimeout(150);
+    const l1 = await page.textContent('#rl-mat [data-mat="pittura"] b');
+    check('materiali: si aggiornano mentre cambi le misure', l0 !== l1, l0 + ' → ' + l1);
+    await page.click('#rl-mat [data-act="mMat"]'); await page.waitForTimeout(200);
+    const cd = await page.evaluate(() => window.__condiviso);
+    check('materiali: «Manda al fornitore» condivide la lista', cd && /^Materiali per Appartamento Rossi/.test(cd.text) && cd.text.includes('Battiscopa'), JSON.stringify(cd));
+    check('misure: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2g3. Tasti rapidi nel preventivo: chiama, WhatsApp, portami al cantiere
+  {
+    const s = seedBase();
+    s.preventivi = [{ ...s.preventivi[0], cliente: { ...s.preventivi[0].cliente, telefono: '333 123 4567', indirizzo: 'Via Roma 3, Rimini' }, cantiere: '' }];
+    const { page, ctx, errors } = await open(browser, 'iPhone 13 Pro Max', s);
+    page.setDefaultTimeout(5000);
+    await page.waitForSelector('[data-open="acorpo"]');
+    await page.click('[data-open="acorpo"]'); await page.waitForSelector('#ed-az');
+    const href = sel => page.getAttribute(sel, 'href').catch(() => null);
+    check('tasti rapidi: Chiama col numero del cliente', (await href('#ed-az [data-az="tel"]')) === 'tel:3331234567');
+    check('tasti rapidi: WhatsApp col prefisso 39', (await href('#ed-az [data-az="wa"]')) === 'https://wa.me/393331234567');
+    check('tasti rapidi: senza cantiere la mappa porta dal cliente', /Portami dal cliente/.test(await page.textContent('#ed-az')) && (await href('#ed-az [data-az="map"]')) === 'https://maps.apple.com/?q=' + encodeURIComponent('Via Roma 3, Rimini'));
+    await page.fill('#f-cant', 'Via Garibaldi 10, Riccione');
+    check('tasti rapidi: col cantiere diventa «Portami al cantiere»', /Portami al cantiere/.test(await page.textContent('#ed-az')) && (await href('#ed-az [data-az="map"]')).endsWith(encodeURIComponent('Via Garibaldi 10, Riccione')));
+    await page.fill('#f-ctel', '');
+    check('tasti rapidi: senza telefono spariscono Chiama e WhatsApp', !(await page.$('#ed-az [data-az="tel"]')) && !(await page.$('#ed-az [data-az="wa"]')));
+    const al = await page.$$eval('#ed-az .btn', a => a.map(e => Math.round(e.getBoundingClientRect().height)));
+    check('tasti rapidi: alti almeno 44 punti', al.length > 0 && al.every(h => h >= 44), JSON.stringify(al));
+    check('tasti rapidi: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2g0. Listino: doppioni tolti da soli; scorrendo una voce a sinistra si elimina, con «Annulla»
   {
     const s = seedBase();

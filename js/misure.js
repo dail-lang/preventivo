@@ -81,3 +81,31 @@ export function sezioniDaRilievo(rilievo, scelte, nuovoId) {
     return { id: nuovoId(), titolo: (s.nome || '').trim() || `Stanza ${i + 1}`, voci };
   }).filter(x => x.voci.length);
 }
+
+/* Materiali da comprare, calcolati dal rilievo con rese medie (indicative: fa fede la scheda del prodotto). */
+export const RESE = { pitturaMqLitro: 9, mani: 2, secchioL: 14, sfrido: 0.10, collaKgMq: 4, saccoKg: 25, fuganteKgMq: 0.5, altezzaPorta: 1.8 };
+const su = x => Math.ceil(round2(x) - 1e-9);
+const nn = n => String(n).replace('.', ',');
+export function materiali(stanze) {
+  const R = RESE, tot = totaliStanze(stanze);
+  const out = [];
+  const tinte = round2(tot.pareti + tot.soffitto);
+  if (tinte > 0) {
+    const l = su(tinte * R.mani / R.pitturaMqLitro), sec = su(l / R.secchioL);
+    out.push({ k: 'pittura', nome: 'Idropittura per pareti e soffitti', qta: l, um: 'l', confezioni: `${sec} ${sec === 1 ? 'secchio' : 'secchi'} da ${R.secchioL} l`, come: `${nn(tinte)} mq × ${R.mani} mani, resa ${R.pitturaMqLitro} mq/l` });
+  }
+  if (tot.pavimento > 0) {
+    out.push({ k: 'piastrelle', nome: 'Piastrelle o parquet per il pavimento', qta: su(tot.pavimento * (1 + R.sfrido)), um: 'mq', come: `${nn(tot.pavimento)} mq + ${Math.round(R.sfrido * 100)}% di sfrido` });
+    const kg = tot.pavimento * R.collaKgMq, sacchi = su(kg / R.saccoKg);
+    out.push({ k: 'colla', nome: 'Colla per piastrelle', qta: sacchi, um: sacchi === 1 ? 'sacco' : 'sacchi', confezioni: `da ${R.saccoKg} kg`, come: `${R.collaKgMq} kg al mq` });
+    out.push({ k: 'fugante', nome: 'Stucco per fughe', qta: su(tot.pavimento * R.fuganteKgMq), um: 'kg', come: `${nn(R.fuganteKgMq)} kg al mq` });
+  }
+  const porte = (stanze || []).reduce((s, st) => s + (st.aperture || []).filter(a => val(a.h) >= R.altezzaPorta).reduce((x, a) => x + val(a.l) * (val(a.n) || 1), 0), 0);
+  const bat = round2(tot.perimetro - porte);
+  if (bat > 0) out.push({ k: 'battiscopa', nome: 'Battiscopa', qta: su(bat * (1 + R.sfrido)), um: 'ml', come: `perimetro meno le porte, + ${Math.round(R.sfrido * 100)}%` });
+  return out;
+}
+export function testoMateriali(nome, lista) {
+  const corto = { pittura: 'Idropittura', piastrelle: 'Piastrelle/pavimento', colla: 'Colla per piastrelle', fugante: 'Stucco per fughe', battiscopa: 'Battiscopa' };
+  return `Materiali per ${nome || 'il cantiere'} (quantità indicative):\n` + lista.map(m => `• ${corto[m.k] || m.nome}: ${m.qta} ${m.um}${m.confezioni ? ` (${m.confezioni})` : ''}`).join('\n');
+}
