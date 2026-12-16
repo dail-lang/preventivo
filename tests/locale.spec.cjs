@@ -13,6 +13,8 @@ function serve() {
   return new Promise(res => {
     const srv = http.createServer((req, rsp) => {
       const p = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+      // questa prova è la modalità senza Firebase, qualunque sia la configurazione pubblicata
+      if (p === 'firebase-config.js') { rsp.writeHead(200, { 'content-type': 'text/javascript' }); return rsp.end('export const firebaseConfig = null;'); }
       const file = path.join(ROOT, p);
       if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { rsp.writeHead(404); return rsp.end(); }
       rsp.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
@@ -22,8 +24,6 @@ function serve() {
 }
 
 (async () => {
-  const cfg = fs.readFileSync(path.join(ROOT, 'firebase-config.js'), 'utf8');
-  if (!/firebaseConfig = null/.test(cfg)) { console.log('firebase-config.js è compilato: prova saltata'); process.exit(0); }
   const srv = await serve();
   const base = `http://127.0.0.1:${srv.address().port}/`;
   const browser = await chromium.launch();
