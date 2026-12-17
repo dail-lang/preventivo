@@ -27,7 +27,7 @@ function serve(root = ROOT) {
 }
 const fbRoute = ctx => ctx.route('https://www.gstatic.com/firebasejs/**', r => r.fulfill({ path: path.join(ROOT, 'node_modules/firebase', path.basename(new URL(r.request().url()).pathname)), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
 const swReady = page => page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => 'ready'), new Promise(r => setTimeout(() => r('timeout'), 10000))]));
-const seed = { user: { email: 'impresaedilenazifoski@gmail.com' }, preventivi: [fx.acorpo], listino: [], clienti: [] };
+const seed = { user: { email: 'dail@outlook.it' }, preventivi: [fx.acorpo], listino: [], clienti: [] };
 
 (async () => {
   // 1. Manifest e icone

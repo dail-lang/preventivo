@@ -49,7 +49,7 @@ async function login(page, email, pw) {
 }
 
 (async () => {
-  await account('impresaedilenazifoski@gmail.com', 'segreto123', true);
+  await account('dail@outlook.it', 'segreto123', true);
   await account('moglie@example.com', 'segreto456', true);
   const srv = await serve();
   const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -57,7 +57,7 @@ async function login(page, email, pw) {
 
   // Titolare sul telefono
   const tel = await device(browser, base, 'iPhone 13');
-  await login(tel.page, 'impresaedilenazifoski@gmail.com', 'segreto123');
+  await login(tel.page, 'dail@outlook.it', 'segreto123');
   await tel.page.waitForSelector('#main .head h1', { timeout: 15000 }).catch(() => {});
   check('titolare: entra con email e password', await tel.page.isVisible('h1:has-text("Preventivi")'));
   await tel.page.click('[data-act="new"]');
@@ -72,7 +72,7 @@ async function login(page, email, pw) {
 
   // Titolare sul computer: vede lo stesso preventivo
   const pc = await device(browser, base, 'Desktop Chrome');
-  await login(pc.page, 'impresaedilenazifoski@gmail.com', 'segreto123');
+  await login(pc.page, 'dail@outlook.it', 'segreto123');
   await pc.page.waitForSelector('[data-open]', { timeout: 15000 }).catch(() => {});
   check('sincronizzazione: il computer vede il preventivo del telefono', await pc.page.isVisible('text=Cliente Firestore'));
   check('sincronizzazione: totale € 88,00', (await pc.page.textContent('.row .amt').catch(() => '')).includes('€ 88,00'));
@@ -159,7 +159,7 @@ async function login(page, email, pw) {
     await page.click('[data-act="back"]');
     await page.waitForTimeout(500);
     await page.goto(base + 'index.html?emu=127.0.0.1');
-    await login(page, 'impresaedilenazifoski@gmail.com', 'segreto123');
+    await login(page, 'dail@outlook.it', 'segreto123');
     await page.waitForSelector('#trasferisci', { timeout: 15000 }).catch(() => {});
     check('trasferimento: dopo l\'accesso propone di trasferire i dati del telefono', await page.isVisible('#trasferisci'));
     await page.click('[data-act="trasferisci"]').catch(() => {});

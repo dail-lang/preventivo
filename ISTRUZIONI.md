@@ -6,7 +6,7 @@
 > **«Trasferiscili online»** e porta tutto nell'archivio condiviso.
 
 Da fare una volta sola, in tutto circa 15–20 minuti. Serve un computer (va bene anche il telefono, ma è più comodo
-il computer) e l'account Google **impresaedilenazifoski@gmail.com**.
+il computer) e un account Google. Il titolare dell'app è **dail@outlook.it** (scritto in `js/auth.js` e in `firestore.rules`).
 
 L'indirizzo dell'app sarà: **https://dail-lang.github.io/preventivo/**
 
@@ -14,7 +14,7 @@ L'indirizzo dell'app sarà: **https://dail-lang.github.io/preventivo/**
 
 ## 1. Crea l'archivio dei dati (Firebase, gratis)
 
-1. Vai su **https://console.firebase.google.com** e accedi con **impresaedilenazifoski@gmail.com**.
+1. Vai su **https://console.firebase.google.com** e accedi con il tuo account Google.
 2. Tocca **Crea un progetto** (o «Aggiungi progetto»).
    - Nome: `nazifoski-preventivi` → Continua.
    - Google Analytics: **non serve**, disattivalo → **Crea progetto**.

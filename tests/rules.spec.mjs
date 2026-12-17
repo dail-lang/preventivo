@@ -5,7 +5,7 @@ import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebas
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 let env;
-const OWNER = 'impresaedilenazifoski@gmail.com';
+const OWNER = 'dail@outlook.it';
 let n = 0;
 const ctx = (uid, email, verified = true) => env.authenticatedContext(`${uid}-${++n}`, { email, email_verified: verified }).firestore();
 
@@ -20,7 +20,7 @@ before(async () => {
 after(async () => { await env.cleanup(); });
 
 test('titolare legge e scrive tutto, anche con maiuscole nell\'email', async () => {
-  const db = ctx('o', 'ImpresaEdileNazifoski@gmail.com');
+  const db = ctx('o', OWNER);
   await assertSucceeds(getDoc(doc(db, 'preventivi/p1')));
   await assertSucceeds(setDoc(doc(db, 'listino/l1'), { desc: 'x' }));
   await assertSucceeds(setDoc(doc(db, 'accesso/persone'), { emails: ['moglie@example.com', 'figlio@example.com'] }));

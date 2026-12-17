@@ -38,7 +38,7 @@ async function open(browser, device, seed, extra = {}) {
 }
 
 const seedBase = () => ({
-  user: { email: 'impresaedilenazifoski@gmail.com' },
+  user: { email: 'dail@outlook.it' },
   preventivi: [{ ...fx.acorpo }],
   listino: [{ id: 'l1', categoria: 'Tinteggiatura', desc: 'Tinteggiatura pareti, due mani', um: 'mq', prezzo: 8 }],
   clienti: [{ id: 'c1', nome: 'Mario Rossi', indirizzo: 'Via Roma 1, Rimini' }],

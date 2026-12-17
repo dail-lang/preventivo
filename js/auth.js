@@ -4,7 +4,7 @@
 // Errori: Error con .code in italiano leggibile tramite messaggioErrore(err).
 import { FB_URL } from './store.js';
 
-export const OWNER_EMAIL = 'impresaedilenazifoski@gmail.com';
+export const OWNER_EMAIL = 'dail@outlook.it';
 const isOwner = email => (email || '').toLowerCase() === OWNER_EMAIL;
 
 /** iPhone/iPad con l'app aperta dalla schermata Home: lì il popup di Google non è affidabile. */

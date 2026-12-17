@@ -38,7 +38,7 @@ async function makePdf(browser, libs, p, opts = {}) {
     window.NZ_TEST_SEED = seed;
     let pm;
     Object.defineProperty(window, 'pdfMake', { configurable: true, get() { return pm; }, set(v) { pm = v; const orig = v.createPdf.bind(v); v.createPdf = (dd, ...rest) => { window.__args = [dd, ...rest]; return orig(dd, ...rest); }; } });
-  }, { user: { email: 'impresaedilenazifoski@gmail.com' }, preventivi: [p], listino: [], clienti: [] });
+  }, { user: { email: 'dail@outlook.it' }, preventivi: [p], listino: [], clienti: [] });
   await page.goto('https://app.test/index.html?test=1');
   await page.click(`[data-open="${p.id}"]`);
   const totale = (await page.textContent('#t-tot')).trim();

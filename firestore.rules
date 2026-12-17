@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Regole di sicurezza dei dati di Nazifoski Preventivi.
 // Possono leggere e scrivere solo:
-//  - il titolare (impresaedilenazifoski@gmail.com);
+//  - il titolare (dail@outlook.it);
 //  - le persone la cui email (verificata) è nell'elenco accesso/persone, che solo il titolare può modificare.
 // Incollare questo testo in Firebase → Firestore Database → Regole → Pubblica.
 service cloud.firestore {
@@ -13,7 +13,7 @@ service cloud.firestore {
     }
 
     function isOwner() {
-      return verified() && request.auth.token.email.lower() == 'impresaedilenazifoski@gmail.com';
+      return verified() && request.auth.token.email.lower() == 'dail@outlook.it';
     }
 
     function isAllowed() {
