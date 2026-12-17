@@ -68,6 +68,27 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await ctx.close();
   }
 
+  // 1b. iPhone dall'icona: «Crea account» si vede che cambia, e gli errori compaiono vicino al pulsante
+  {
+    const s = seedBase(); s.user = null;
+    const { page, errors, ctx } = await open(browser, 'iPhone 13 Pro Max', s);
+    await page.waitForSelector('#login', { timeout: 8000 }).catch(() => {});
+    check('crea account: due schede Accedi / Crea account', await page.isVisible('#login [data-modo="accedi"][aria-selected="true"]') && await page.isVisible('#login [data-modo="crea"]'));
+    await page.click('#login [data-modo="crea"]');
+    check('crea account: la scheda cambia e il pulsante dice «Crea account»', (await page.getAttribute('#login [data-modo="crea"]', 'aria-selected')) === 'true' && (await page.textContent('#l-form [type=submit]')).trim() === 'Crea account' && /Crea il tuo account/.test(await page.textContent('#login h1')));
+    check('crea account: il cursore va nel campo email', await page.evaluate(() => document.activeElement && document.activeElement.id === 'l-email'));
+    await page.fill('#l-email', 'esiste@prova.it'); await page.fill('#l-pw', 'segreta1');
+    await page.click('#l-form [type=submit]'); await page.waitForTimeout(200);
+    const pos = await page.evaluate(() => { const m = document.querySelector('#l-msg'), b = document.querySelector('#l-form [type=submit]'); const r = m.getBoundingClientRect(); return { vis: !m.hidden, sotto: r.top >= b.getBoundingClientRect().bottom - 1, dentro: r.top >= 0 && r.bottom <= innerHeight, t: m.textContent }; });
+    check('crea account: l\'errore si vede, sotto il pulsante', pos.vis && pos.sotto && pos.dentro && /Esiste già un account/.test(pos.t), JSON.stringify(pos));
+    await page.fill('#l-email', 'nuovo@prova.it');
+    await page.click('#l-form [type=submit]');
+    await page.waitForSelector('#verifica', { timeout: 3000 }).catch(() => {});
+    check('crea account: poi chiede di confermare l\'email', await page.isVisible('text=Conferma la tua email'));
+    check('crea account: nessun errore', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2. Telefono: elenco, barra in basso, nuovo preventivo e totali
   for (const device of ['iPhone 13', 'Pixel 7']) {
     const tag = device.replace(/\s/g, '').toLowerCase();

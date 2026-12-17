@@ -29,7 +29,7 @@ function fakeAuth(initial) {
     onUser(cb) { subs.add(cb); cb(user); return () => subs.delete(cb); },
     async signInGoogle() { set({ email: OWNER_EMAIL, verified: true, provider: 'google' }); },
     async signInEmail(email) { set({ email, verified: true, provider: 'password' }); },
-    async signUpEmail(email) { set({ email, verified: false, provider: 'password' }); },
+    async signUpEmail(email) { if (/^esiste@/.test(email)) throw Object.assign(new Error('esiste'), { code: 'auth/email-already-in-use' }); set({ email, verified: false, provider: 'password' }); },
     async resetPassword() {},
     async resendVerification() {},
     async reload() {},
@@ -84,7 +84,9 @@ export function messaggioErrore(err) {
     'auth/cancelled-popup-request': 'Accesso con Google annullato.',
     'auth/popup-blocked': 'Il telefono ha bloccato la finestra di Google. Accedi con email e password.',
     'auth/operation-not-supported-in-this-environment': 'Qui l\'accesso con Google non funziona. Accedi con email e password.',
+    'auth/operation-not-allowed': 'L\'accesso con email e password non è attivo: in Firebase apri Authentication, Metodo di accesso, Email/password e attivalo.',
+    'auth/missing-email': 'Scrivi la tua email.',
     'auth/unauthorized-domain': 'Questo indirizzo non è ancora autorizzato in Firebase (vedi ISTRUZIONI, passo 1).'
   };
-  return m[code] || 'Qualcosa non ha funzionato. Riprova.';
+  return m[code] || `Qualcosa non ha funzionato${code ? ' (' + code.replace('auth/', '') + ')' : ''}. Riprova.`;
 }

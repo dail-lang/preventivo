@@ -174,8 +174,8 @@ async function login(page, email, pw) {
 
   // Nuovo account con email da confermare
   const nuovo = await device(browser, base, 'Pixel 7');
-  await nuovo.page.waitForSelector('#l-mode');
-  await nuovo.page.click('#l-mode');
+  await nuovo.page.waitForSelector('#login [data-modo="crea"]');
+  await nuovo.page.click('#login [data-modo="crea"]');
   await login(nuovo.page, 'figlio@example.com', 'segreto789');
   await nuovo.page.waitForSelector('#verifica', { timeout: 15000 }).catch(() => {});
   check('nuovo account: chiede di confermare l\'email', await nuovo.page.isVisible('#verifica'));

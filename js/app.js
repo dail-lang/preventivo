@@ -126,19 +126,19 @@ function showLogin(mode = 'accedi', note = '') {
       <label class="field"><span>Email</span><input class="in" id="l-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" enterkeyhint="next" required></label>
       <label class="field"><span>Password</span><input class="in" id="l-pw" type="password" autocomplete="${mode === 'crea' ? 'new-password' : 'current-password'}" enterkeyhint="go" required minlength="6"></label>
       <button class="btn primary block" type="submit">${mode === 'crea' ? 'Crea account' : 'Accedi'}</button>
-      <div class="links">
-        <button class="link" type="button" id="l-mode">${mode === 'crea' ? 'Ho già un account' : 'Crea account'}</button>
-        ${mode === 'crea' ? '' : '<button class="link" type="button" id="l-reset">Password dimenticata?</button>'}
-      </div>
+      <div id="l-msg" class="msg ${note ? 'info' : ''}" role="alert" ${note ? '' : 'hidden'}>${esc(note)}</div>
+      ${mode === 'crea' ? '' : '<div class="links"><button class="link" type="button" id="l-reset">Password dimenticata?</button></div>'}
     </form>`;
+  const schede = `<div class="seg l-seg" role="tablist" aria-label="Accedi o crea account">${[['accedi', 'Accedi'], ['crea', 'Crea account']].map(([k, l]) => `<button type="button" role="tab" data-modo="${k}" aria-selected="${mode === k}">${l}</button>`).join('')}</div>`;
   showScreen('login', `<h1>${mode === 'crea' ? 'Crea il tuo account' : 'Preventivi'}</h1>
     <p>${mode === 'crea' ? 'Dopo la registrazione ti arriva un\'email per confermare l\'indirizzo.' : 'Accedi per vedere e creare i preventivi.'}</p>
-    <div id="l-msg" class="msg ${note ? 'info' : ''}" ${note ? '' : 'hidden'}>${esc(note)}</div>
+    ${schede}
     ${ios ? form + '<div class="sep">oppure</div>' + google + '<p style="font-size:.765rem">Se Google non si apre su iPhone, usa email e password.</p>' : google + '<div class="sep">oppure con email</div>' + form}`);
-  const msg = (t, kind = 'err') => { const m = $('#l-msg'); m.textContent = t; m.className = 'msg ' + kind; m.hidden = !t; };
-  const busy = on => $$('#login button').forEach(b => { b.disabled = on; });
+  const msg = (t, kind = 'err') => { const m = $('#l-msg'); m.textContent = t; m.className = 'msg ' + kind; m.hidden = !t; if (t) m.scrollIntoView({ block: 'nearest' }); };
+  const invio = $('#l-form [type=submit]'), testoInvio = invio.textContent;
+  const busy = on => { $$('#login button').forEach(b => { b.disabled = on; }); invio.textContent = on ? 'Attendi…' : testoInvio; };
   $('#l-google').onclick = async () => { busy(true); try { await auth.signInGoogle(); } catch (e) { msg(messaggioErrore(e)); } busy(false); };
-  $('#l-mode').onclick = () => showLogin(mode === 'crea' ? 'accedi' : 'crea');
+  $$('#login [data-modo]').forEach(b => { b.onclick = () => { if (b.dataset.modo === mode) return; const em = $('#l-email').value; showLogin(b.dataset.modo); $('#l-email').value = em; $('#l-email').focus(); }; });
   const reset = $('#l-reset');
   if (reset) reset.onclick = async () => {
     const email = $('#l-email').value.trim();
