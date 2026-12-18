@@ -35,12 +35,16 @@ const SHARE_IOS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function help(openModal) {
   const ios = `<h3 style="font-size:16px">iPhone (Safari)</h3>
     <ol class="steps"><li>Apri questa pagina con <b>Safari</b>.</li><li>Tocca il pulsante Condividi ${SHARE_IOS} in basso.</li><li>Scorri e tocca <b>Aggiungi alla schermata Home</b>, poi <b>Aggiungi</b>.</li><li>Apri Nazifoski dall'icona sulla schermata Home e accedi.</li></ol>`;
+  const mac = `<h3 style="font-size:16px">Mac (Safari)</h3>
+    <ol class="steps"><li>Apri questa pagina con <b>Safari</b>.</li><li>Nel menu in alto scegli <b>File → Aggiungi al Dock</b>, poi <b>Aggiungi</b>.</li><li>Apri Nazifoski dall'icona nel Dock e accedi.</li></ol>
+    <p style="margin:0;color:var(--ink-soft);font-size:14px">L'app nel Dock tiene i suoi dati separati da Safari: entra con lo stesso account e vedi gli stessi preventivi.</p>`;
   const android = `<h3 style="font-size:16px">Android (Chrome)</h3>
     <ol class="steps"><li>Apri questa pagina con <b>Chrome</b>.</li><li>Tocca il menu <b>⋮</b> in alto a destra.</li><li>Tocca <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).</li><li>Apri Nazifoski dall'icona e accedi.</li></ol>`;
+  const isMac = /macintosh/i.test(ua) && !isIos;
   openModal(`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-t">
-    <div class="sheet-h"><h2 id="h-t">Installa l'app sul telefono</h2><button class="icon-btn" type="button" data-close="no" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="sheet-b">${isAndroid ? android + ios : ios + android}
-      <p style="margin:0;color:var(--ink-soft);font-size:14px">L'accesso si fa una volta sola per telefono. I dati restano sincronizzati con gli altri dispositivi.</p></div>
+    <div class="sheet-h"><h2 id="h-t">Installa l'app</h2><button class="icon-btn" type="button" data-close="no" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-b">${isMac ? mac + ios + android : isAndroid ? android + ios + mac : ios + android + mac}
+      <p style="margin:0;color:var(--ink-soft);font-size:14px">L'accesso si fa una volta sola per dispositivo. I dati restano sincronizzati con gli altri dispositivi.</p></div>
     <div class="sheet-f"><button class="btn primary" type="button" data-close="ok">Ho capito</button></div>
   </div>`);
 }

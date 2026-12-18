@@ -61,9 +61,11 @@ function serve() {
   await apriListino(page);
   check('dopo la riapertura il listino importato c\'è', await page.isVisible('text=Tinteggiatura due mani'));
   await apriImpostazioni(page);
+  await page.click('[data-imp="firma"]');
   check('le impostazioni importate restano (firme)', await page.isChecked('#s-firma'));
 
-  // copia di sicurezza
+  // copia di sicurezza (in questa modalità il pulsante è in cima alle impostazioni)
+  await apriImpostazioni(page);
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('[data-act="backup"]').catch(() => {})]);
   let backup = null;
   if (dl) { const f = path.join(__dirname, 'out', 'backup.json'); fs.mkdirSync(path.dirname(f), { recursive: true }); await dl.saveAs(f); backup = JSON.parse(fs.readFileSync(f, 'utf8')); }

@@ -46,6 +46,10 @@ const opt = (list, val) => list.map(([v, l]) => `<option value="${esc(v)}"${Stri
 const DEL = Symbol('del');
 
 const IC = {
+  avanti: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  casa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg>',
+  su: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>',
+  scarica: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
@@ -139,6 +143,7 @@ function showLogin(mode = 'accedi', note = '') {
   const busy = on => { $$('#login button').forEach(b => { b.disabled = on; }); invio.textContent = on ? 'Attendi…' : testoInvio; };
   $('#l-google').onclick = async () => { busy(true); try { await auth.signInGoogle(); } catch (e) { msg(messaggioErrore(e)); } busy(false); };
   $$('#login [data-modo]').forEach(b => { b.onclick = () => { if (b.dataset.modo === mode) return; const em = $('#l-email').value; showLogin(b.dataset.modo); $('#l-email').value = em; $('#l-email').focus(); }; });
+  avvisoDatiLocali();
   const reset = $('#l-reset');
   if (reset) reset.onclick = async () => {
     const email = $('#l-email').value.trim();
@@ -153,6 +158,26 @@ function showLogin(mode = 'accedi', note = '') {
     try { mode === 'crea' ? await auth.signUpEmail(email, pw) : await auth.signInEmail(email, pw); }
     catch (err) { msg(messaggioErrore(err)); }
     busy(false);
+  };
+}
+
+/* Dati salvati su questo dispositivo prima del collegamento online (per esempio nell'app del Dock del Mac):
+   anche senza entrare si possono salvare in un file, da ricaricare poi in Impostazioni → Copia di sicurezza. */
+async function avvisoDatiLocali() {
+  if (TEST) return;
+  try { if (localStorage.getItem('nz-locale-trasferito') === '1') return; } catch (e) {}
+  const loc = await localeHasData();
+  const card = $('#login'); if (!loc || !card || $('#l-locali')) return;
+  const d = loc.exportAll(); const n = d.preventivi.length;
+  if (!n && !d.clienti.length && !(d.misure || []).length) return;
+  const el = document.createElement('div');
+  el.className = 'note l-locali'; el.id = 'l-locali';
+  el.innerHTML = `<span>Su questo dispositivo ci sono ${n === 1 ? '1 preventivo salvato' : n + ' preventivi salvati'} prima del collegamento online. Entra e tocca «Trasferiscili online», oppure salvali in un file.</span><button class="btn" type="button" id="l-salva">Salva i dati in un file</button>`;
+  $('.auth-card', card).insertBefore(el, $('.l-seg', card));
+  $('#l-salva').onclick = async () => {
+    const dati = await loc.exportAllAsync();
+    const nome = `nazifoski-dati-dispositivo-${today()}.json`;
+    if (await salvaJson(dati, nome)) toast('Salvato: ' + nome + '. Ricaricalo in Impostazioni → Copia di sicurezza.');
   };
 }
 
@@ -265,7 +290,7 @@ async function trasferisciLocale() {
 function trasferimentoBanner() {
   if (!localeDaTrasferire) return '';
   const d = localeDaTrasferire.exportAll();
-  return `<div class="note" id="trasferisci"><span>Su questo telefono ci sono dati salvati prima del collegamento online: ${d.preventivi.length} preventivi, ${d.listino.length} voci di listino, ${d.clienti.length} clienti.</span><button class="btn primary" type="button" data-act="trasferisci">Trasferiscili online</button></div>`;
+  return `<div class="note" id="trasferisci"><span>Su questo dispositivo ci sono dati salvati prima del collegamento online: ${d.preventivi.length} preventivi, ${d.listino.length} voci di listino, ${d.clienti.length} clienti.</span><button class="btn primary" type="button" data-act="trasferisci">Trasferiscili online</button></div>`;
 }
 
 function startCollections() {
@@ -404,6 +429,7 @@ const main = $('#main');
 function go(view) {
   if (S.view === 'editor' && view !== 'editor') { flushEditor(); S.current = null; closeLayer('editor'); seguiFoto(null); }
   if (S.rilievo) { flushRilievo(); S.rilievo = null; closeLayer('rilievo'); }
+  if (S.impSez) { S.impSez = null; closeLayer('imp'); }
   if ((S.view === 'agenda' || (S.view === 'editor' && S.indietro === 'agenda')) && view !== 'agenda' && view !== 'editor') closeLayer('agenda');
   const daEditor = S.view === 'editor';
   if (view === 'agenda' && S.view !== 'agenda' && !daEditor) S.settimana = lunediDi(today());
@@ -998,6 +1024,8 @@ async function onAct(b) {
   }
   if (act === 'lRimini') return caricaListinoRimini();
   if (act === 'cNew') return editCliente(null);
+  if (act === 'imp') return apriImp(b.dataset.imp);
+  if (act === 'impTorna') return chiudiImp();
   if (act === 'paAdd') return addPersona();
   if (act === 'paDel') return removePersona(b.dataset.email);
   if (act === 'logout') return esci();
@@ -2073,57 +2101,94 @@ function editCliente(c) {
 
 /* ---------- Impostazioni ---------- */
 let setTimer = null;
+/* Impostazioni: una pagina con l'account e un elenco a gruppi (come le Impostazioni dell'iPhone);
+   ogni riga apre la sua pagina, con «‹ Impostazioni» per tornare (e il gesto Indietro). */
+const IMP_PAGINE = {
+  impresa: 'Dati dell\'impresa', preventivi: 'Preventivi nuovi', firma: 'Firme nel PDF', persone: 'Persone autorizzate', dati: 'Copia di sicurezza'
+};
+function apriImp(sez) {
+  if (!S.impSez) openLayer('imp', () => { S.impSez = null; renderImpostazioni(); window.scrollTo(0, 0); });
+  S.impSez = sez; renderImpostazioni(); window.scrollTo(0, 0);
+}
+function chiudiImp() { if (!S.impSez) return; S.impSez = null; closeLayer('imp'); renderImpostazioni(); window.scrollTo(0, 0); }
 function renderImpostazioni() {
   const a = S.azienda; const u = S.user || {};
+  if (S.impSez && !IMP_PAGINE[S.impSez]) S.impSez = null;
+  if (S.impSez === 'persone' && !u.isOwner) S.impSez = null;
   const f = (k, l, extra = '') => `<label class="field"><span>${l}</span><input class="in" id="s-${k}" data-set="${k}" value="${esc(a[k])}" ${extra}></label>`;
   const t = (k, l, ph) => `<label class="field"><span>${l}</span><textarea class="in" id="s-${k}" data-set="${k}" placeholder="${esc(ph)}">${esc(a[k])}</textarea></label>`;
-  main.innerHTML = `
-    <div class="head"><div><span class="eyebrow">Valgono per tutti i nuovi preventivi</span><h1>Impostazioni</h1></div><span class="savestate" id="saveState" aria-live="polite"></span></div>
-    <div class="settings">
-      <section class="card">
-        <h2>Listino prezzi <small>le voci pronte da riusare nei preventivi</small></h2>
-        <button class="btn" type="button" data-view="listino">${IC.list} Apri il listino · ${S.listino.length} ${S.listino.length === 1 ? 'voce' : 'voci'}</button>
-      </section>
-      ${u.locale ? `<section class="card">
-        <h2>Dati solo su questo telefono</h2>
-        <p class="help" style="margin:0 0 12px">L'archivio online non è ancora collegato: preventivi, listino e clienti sono salvati solo su questo dispositivo. Fai spesso una copia di sicurezza. Quando colleghi Firebase (ISTRUZIONI, passo 1) potrai trasferirli online.</p>
+  // i campi per scegliere i file restano sempre nella pagina (nascosti): le righe li aprono direttamente
+  const fileInputs = `<input type="file" id="pdf-file" accept="application/pdf,.pdf" multiple hidden><input type="file" id="imp-file" accept="application/json,.json" hidden><input type="file" id="fi-file" accept="image/*" hidden>`;
+  const sez = S.impSez;
+  let corpo;
+  if (!sez) {
+    const riga = (o) => `<li><button class="set-row" type="button" ${o.attr}><span class="set-ic ${o.c}">${o.ic}</span><span class="set-t"><b>${o.t}</b>${o.s ? `<small>${o.s}</small>` : ''}</span>${o.v != null ? `<span class="set-v">${o.v}</span>` : ''}<span class="set-ch">${IC.avanti}</span></button></li>`;
+    const gruppo = (titolo, righe) => `<section class="set-gr">${titolo ? `<h2>${titolo}</h2>` : ''}<ul class="set-list">${righe.filter(Boolean).map(riga).join('')}</ul></section>`;
+    const nl = S.listino.length;
+    const iniziale = esc(((u.email || '?').trim()[0] || '?').toUpperCase());
+    corpo = `
+      ${u.locale ? `<section class="card set-acc-card">
+        <h2>Dati solo su questo dispositivo</h2>
+        <p class="help" style="margin:0 0 12px">L'archivio online non è ancora collegato: preventivi, listino e clienti sono salvati solo qui. Fai spesso una copia di sicurezza.</p>
         <button class="btn primary" type="button" data-act="backup">Esporta copia di sicurezza</button>
-      </section>` : `<section class="card">
-        <h2>Il tuo account</h2>
-        <div class="account"><span>Accesso come <b>${esc(u.email)}</b>${u.isOwner ? ' · titolare' : ''}</span><button class="btn" type="button" data-act="logout">Esci</button></div>
+      </section>` : `<section class="card set-acc">
+        <span class="set-av" aria-hidden="true">${iniziale}</span>
+        <span class="set-acc-t"><b>${esc(u.email)}</b><small>${u.isOwner ? 'Titolare' : 'Persona autorizzata'}</small></span>
+        <button class="btn" type="button" data-act="logout">Esci</button>
       </section>`}
-      ${u.isOwner ? `<section class="card">
-        <h2>Persone autorizzate</h2>
-        <p class="help">Chi è in questo elenco può vedere e modificare preventivi, listino e clienti. Usa l'email con cui la persona accede (Google o email e password).</p>
-        <ul class="people" id="people"></ul>
-        <div class="inline"><input class="in" id="pa-email" type="email" inputmode="email" autocapitalize="off" enterkeyhint="done" placeholder="email@esempio.it" aria-label="Email da autorizzare"><button class="btn primary" type="button" data-act="paAdd">Aggiungi</button></div>
-      </section>` : ''}
-      <section class="card">
-        <h2>Dati dell'impresa</h2>
-        <p class="help">Compaiono nell'intestazione e a piè di pagina di ogni PDF.</p>
+      ${gruppo('Preventivi', [
+        { ic: IC.list, c: 'c-blu', t: 'Listino prezzi', s: 'Le voci pronte da riusare', v: `${nl} ${nl === 1 ? 'voce' : 'voci'}`, attr: 'data-view="listino"' },
+        { ic: IC.doc, c: 'c-verde', t: 'Preventivi nuovi', s: 'IVA, testi, rate e messaggio', v: `IVA ${esc(a.ivaDefault ?? 10)}%`, attr: 'data-act="imp" data-imp="preventivi"' },
+        { ic: IC.firma, c: 'c-arancio', t: 'Firme nel PDF', s: 'Spazi per le firme, firma e timbro', v: a.firmaImpresa ? 'Pronta' : a.firma ? 'Spazi sì' : 'No', attr: 'data-act="imp" data-imp="firma"' }
+      ])}
+      ${gruppo('Impresa', [
+        { ic: IC.casa, c: 'c-grigio', t: 'Dati dell\'impresa', s: 'Intestazione e piè di pagina del PDF', v: null, attr: 'data-act="imp" data-imp="impresa"' },
+        u.isOwner ? { ic: IC.persone, c: 'c-viola', t: 'Persone autorizzate', s: 'Chi può usare l\'app con te', v: String(S.persone.length + 1), attr: 'data-act="imp" data-imp="persone"' } : null
+      ])}
+      ${gruppo('Archivio', [
+        { ic: IC.su, c: 'c-blu', t: 'Importa preventivi da PDF', s: 'I PDF di prima, letti su questo dispositivo', v: null, attr: 'data-act="pdfImport"' },
+        { ic: IC.scarica, c: 'c-verde', t: 'Copia di sicurezza', s: 'Salva tutto in un file o ricaricalo', v: null, attr: 'data-act="imp" data-imp="dati"' }
+      ])}
+      ${gruppo('App', [
+        { ic: IC.tel, c: 'c-grigio', t: 'Installa l\'app', s: 'Su iPhone, Android e Mac', v: null, attr: 'data-act="help"' }
+      ])}
+      <p class="set-ver">Nazifoski Preventivi · Versione ${esc(VERSIONE)}</p>`;
+  } else if (sez === 'impresa') {
+    corpo = `<section class="card">
+        <p class="help" style="margin-top:0">Compaiono nell'intestazione e a piè di pagina di ogni PDF.</p>
         <div class="grid two">
           ${f('ragione', 'Ragione sociale')}${f('indirizzo', 'Indirizzo della sede')}
           ${f('telefono', 'Telefono', 'type="tel" inputmode="tel"')}${f('email', 'Email', 'type="email" inputmode="email" autocapitalize="off"')}
           ${f('sito', 'Sito internet', 'autocapitalize="off"')}${f('piva', 'P.IVA e C.F.', 'inputmode="numeric"')}
           ${f('rea', 'Numero REA')}${f('iban', 'IBAN per i pagamenti (facoltativo)', 'autocapitalize="characters" placeholder="IT00 X000 0000 0000 0000 0000 000"')}
         </div>
-      </section>
+      </section>`;
+  } else if (sez === 'preventivi') {
+    corpo = `<p class="set-nota">Valgono per ogni preventivo nuovo; nel singolo preventivo puoi sempre cambiarli.</p>
       <section class="card">
-        <h2>Valori predefiniti</h2>
+        <h2>Valori</h2>
         <div class="grid two"><label class="field"><span>IVA predefinita</span><select class="in" id="s-iva" data-set="ivaDefault" data-t="num">${opt(IVA, a.ivaDefault)}</select></label>
           <label class="field"><span>Ricordami di richiamare dopo (giorni)</span><input class="in" id="s-richiamo" type="number" inputmode="numeric" min="1" data-set="giorniRichiamo" data-t="num" value="${esc(a.giorniRichiamo ?? 10)}"></label></div>
       </section>
       <section class="card">
-        <h2>Testi predefiniti</h2>
-        <p class="help">Vengono copiati in ogni nuovo preventivo; nel singolo preventivo puoi sempre cambiarli.</p>
+        <h2>Testi nel PDF</h2>
         <div class="grid two">
           ${t('tempi', 'Tempi di esecuzione', 'Es. Da concordare in base al calendario dei lavori')}
           ${t('pagamento', 'Modalità di pagamento', 'Es. 30% all\'accettazione, saldo a fine lavori')}
-          <div style="grid-column:1/-1">${t('note', 'Note ed esclusioni', 'Es. Sono esclusi i lavori non indicati nel presente preventivo')}</div>
-          <div style="grid-column:1/-1">${t('rateStandard', 'Rate standard (acconti e saldo)', RATE_BASE)}<p class="help" style="margin:6px 0 0">Percentuali separate da virgole: il pulsante «Rate standard» del preventivo le calcola sul totale IVA compresa.</p></div>
-          <div style="grid-column:1/-1">${t('messaggio', 'Messaggio per WhatsApp', MESSAGGIO_BASE)}<p class="help" style="margin:6px 0 0">Si compila da solo: {nome} cliente, {numero} preventivo, {oggetto}, {totale}, {impresa}, {telefono}. Se lo lasci vuoto si usa quello di esempio.</p></div>
+          <div class="span-all">${t('note', 'Note ed esclusioni', 'Es. Sono esclusi i lavori non indicati nel presente preventivo')}</div>
         </div>
-        <label class="check" style="margin-top:8px"><input type="checkbox" id="s-firma" data-set="firma"${a.firma ? ' checked' : ''}> Aggiungi in fondo al PDF gli spazi per le firme</label>
+      </section>
+      <section class="card">
+        <h2>Rate standard</h2>
+        ${t('rateStandard', 'Acconti e saldo', RATE_BASE)}<p class="help" style="margin:6px 0 0">Percentuali separate da virgole: il pulsante «Rate standard» del preventivo le calcola sul totale IVA compresa.</p>
+      </section>
+      <section class="card">
+        <h2>Messaggio per WhatsApp</h2>
+        ${t('messaggio', 'Testo del messaggio', MESSAGGIO_BASE)}<p class="help" style="margin:6px 0 0">Si compila da solo: {nome} cliente, {numero} preventivo, {oggetto}, {totale}, {impresa}, {telefono}. Se lo lasci vuoto si usa quello di esempio.</p>
+      </section>`;
+  } else if (sez === 'firma') {
+    corpo = `<section class="card">
+        <label class="check" style="margin:0"><input type="checkbox" id="s-firma" data-set="firma"${a.firma ? ' checked' : ''}> Aggiungi in fondo al PDF gli spazi per le firme</label>
       </section>
       <section class="card" id="firma-impresa">
         <h2>Firma e timbro dell'impresa</h2>
@@ -2134,32 +2199,35 @@ function renderImpostazioni() {
           <label class="btn" for="fi-file">${IC.camera} Foto del timbro firmato</label>
           ${a.firmaImpresa ? `<button class="btn danger" type="button" data-act="fiTogli">Togli</button>` : ''}
         </div>
-        <input type="file" id="fi-file" accept="image/*" hidden>
+      </section>`;
+  } else if (sez === 'persone') {
+    corpo = `<section class="card">
+        <h2>Persone autorizzate</h2>
+        <p class="help">Chi è in questo elenco può vedere e modificare preventivi, listino e clienti. Usa l'email con cui la persona accede (Google o email e password).</p>
+        <ul class="people" id="people"></ul>
+        <div class="inline"><input class="in" id="pa-email" type="email" inputmode="email" autocapitalize="off" enterkeyhint="done" placeholder="email@esempio.it" aria-label="Email da autorizzare"><button class="btn primary" type="button" data-act="paAdd">Aggiungi</button></div>
+      </section>`;
+  } else if (sez === 'dati') {
+    corpo = `<section class="card">
+        <h2>Copia di sicurezza</h2>
+        <p class="help">Un file con tutti i preventivi, il listino, i clienti, le misure e le foto, da conservare o da ricaricare su un altro dispositivo.</p>
+        <button class="btn primary" type="button" data-act="backup">Esporta copia di sicurezza</button>
       </section>
       <section class="card">
-        <h2>App sul telefono</h2>
-        <p class="help">Installa l'app sulla schermata Home per aprirla come le altre app, anche senza rete.</p>
-        <button class="btn" type="button" data-act="help">Come installarla su iPhone e Android</button>
+        <h2>Ricarica una copia</h2>
+        <p class="help">Scegli il file <b>nazifoski-dati.json</b>. Vengono aggiunti solo i dati che mancano: puoi ripeterlo senza creare doppioni.</p>
+        <button class="btn" type="button" data-act="import">Scegli il file…</button>
       </section>
       <section class="card">
         <h2>Importa preventivi da PDF</h2>
-        <p class="help">Scegli i PDF dei preventivi fatti in passato (anche tanti insieme). Vengono letti su questo dispositivo, senza inviarli a nessuno. Per ognuno controlli quello che è stato capito, correggi se serve e lo salvi: le voci finiscono anche nel listino e i clienti in rubrica.</p>
-        <input type="file" id="pdf-file" accept="application/pdf,.pdf" multiple hidden>
-        <button class="btn primary" type="button" data-act="pdfImport">Scegli i PDF…</button>
-      </section>
-      <section class="card">
-        <h2>Importa dati</h2>
-        <p class="help">Carica il file <b>nazifoski-dati.json</b> con preventivi, listino e clienti dell'app precedente. Vengono aggiunti solo quelli che mancano: puoi ripeterlo senza creare doppioni.</p>
-        <input type="file" id="imp-file" accept="application/json,.json" hidden>
-        <button class="btn" type="button" data-act="import">Scegli il file…</button>
-      </section>
-      <p style="text-align:center;color:var(--stone);font-size:.765rem;margin:18px 0 0">Nazifoski Preventivi · Versione ${esc(VERSIONE)}</p>
-      ${u.locale ? '' : `<section class="card">
-        <h2>Copia di sicurezza</h2>
-        <p class="help">Un file con tutti i preventivi, il listino e i clienti, da conservare o reimportare.</p>
-        <button class="btn" type="button" data-act="backup">Esporta copia di sicurezza</button>
-      </section>`}
-    </div>`;
+        <p class="help">Scegli i PDF dei preventivi fatti in passato (anche tanti insieme). Vengono letti su questo dispositivo, senza inviarli a nessuno. Per ognuno controlli quello che è stato capito e lo salvi: le voci finiscono anche nel listino e i clienti in rubrica.</p>
+        <button class="btn" type="button" data-act="pdfImport">Scegli i PDF…</button>
+      </section>`;
+  }
+  const testa = sez
+    ? `<div class="head"><div class="head-t"><button class="torna" type="button" data-act="impTorna">${IC.back}Impostazioni</button><h1>${IMP_PAGINE[sez]}</h1></div><span class="savestate" id="saveState" aria-live="polite"></span></div>`
+    : `<div class="head"><div class="head-t"><h1>Impostazioni</h1></div><span class="savestate" id="saveState" aria-live="polite"></span></div>`;
+  main.innerHTML = `${testa}<div class="settings${sez ? ' sub' : ''}">${corpo}</div>${fileInputs}`;
   renderPeople();
   $('#imp-file').addEventListener('change', onImportFile);
   $('#pdf-file').addEventListener('change', onPdfFiles);
@@ -2338,15 +2406,19 @@ async function esportaBackup() {
   try { foto = await store.all('foto'); } catch (e) { toast('Foto non incluse: non riesco a leggerle adesso'); }
   const dati = { formato: 'nazifoski-dati', esportato: new Date().toISOString(), preventivi: S.preventivi.map(strip), listino: S.listino.map(strip), clienti: S.clienti.map(strip), misure: S.misure.map(strip), modelli: S.modelli.map(strip), noteAgenda: S.noteAgenda.map(strip), foto, azienda: az };
   const nome = `nazifoski-dati-${today()}.json`;
+  if (await salvaJson(dati, nome)) toast('Copia di sicurezza salvata: ' + nome);
+}
+/** Salva un file .json: su iPhone con «Condividi» (Salva su File), altrove lo scarica. false se annullato. */
+async function salvaJson(dati, nome) {
   const blob = new Blob([JSON.stringify(dati, null, 1)], { type: 'application/json' });
   const file = new File([blob], nome, { type: 'application/json' });
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nome }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nome }); return true; }
+  } catch (e) { if (e && e.name === 'AbortError') return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  toast('Copia di sicurezza salvata: ' + nome);
+  return true;
 }
 
 /* ---------- Installazione (completata in pwa.js) ---------- */

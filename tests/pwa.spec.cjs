@@ -109,8 +109,9 @@ const seed = { user: { email: 'dail@outlook.it' }, preventivi: [fx.acorpo], list
     await page.goto(base + 'index.html?test=1');
     await page.waitForSelector('[data-open]');
     await apriImpostazioni(page);
-    await page.click('text=Come installarla su iPhone e Android');
+    await page.click('#main [data-act="help"]');
     check('impostazioni: guida per Android', await page.isVisible('text=Installa app'));
+    check('impostazioni: guida anche per il Mac (Aggiungi al Dock)', await page.isVisible('text=Aggiungi al Dock'));
     await ctx.close();
   }
 

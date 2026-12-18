@@ -86,6 +86,7 @@ async function login(page, email, pw) {
 
   // Il titolare lo autorizza
   await pc.page.click('[data-view="impostazioni"]:visible');
+  await pc.page.click('[data-imp="persone"]');
   await pc.page.fill('#pa-email', 'moglie@example.com');
   await pc.page.click('[data-act="paAdd"]');
   await pc.page.waitForTimeout(800);
@@ -144,7 +145,7 @@ async function login(page, email, pw) {
 
   // Dati creati «solo su questo telefono» e poi trasferiti online dopo il collegamento a Firebase
   {
-    const ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block', acceptDownloads: true });
     await ctx.route('https://www.gstatic.com/firebasejs/**', r => r.fulfill({ path: path.join(FB, path.basename(new URL(r.request().url()).pathname)), contentType: 'text/javascript' }));
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', e => errs.push(e.message));
@@ -159,6 +160,13 @@ async function login(page, email, pw) {
     await page.click('[data-act="back"]');
     await page.waitForTimeout(500);
     await page.goto(base + 'index.html?emu=127.0.0.1');
+    // Prima di entrare: l'accesso avvisa dei dati rimasti sul dispositivo e permette di salvarli in un file (app del Dock sul Mac)
+    await page.waitForSelector('#l-locali', { timeout: 15000 }).catch(() => {});
+    check('accesso: avvisa del preventivo salvato sul dispositivo', /1 preventivo salvato/.test(await page.textContent('#l-locali').catch(() => '')));
+    const [dlLoc] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), page.click('#l-salva').catch(() => {})]);
+    let datiLoc = null;
+    if (dlLoc) { try { datiLoc = JSON.parse(fs.readFileSync(await dlLoc.path(), 'utf8')); } catch (e) {} }
+    check('accesso: «Salva i dati in un file» scarica una copia con il preventivo', !!datiLoc && datiLoc.formato === 'nazifoski-dati' && datiLoc.preventivi.some(p => p.cliente && p.cliente.nome === 'Cliente dal telefono locale'));
     await login(page, 'dail@outlook.it', 'segreto123');
     await page.waitForSelector('#trasferisci', { timeout: 15000 }).catch(() => {});
     check('trasferimento: dopo l\'accesso propone di trasferire i dati del telefono', await page.isVisible('#trasferisci'));

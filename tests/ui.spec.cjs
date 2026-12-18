@@ -453,7 +453,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     check('calcoli: ricorda l\'ultimo calcolo e i numeri scritti', /Intonaco/.test(await page.textContent('#calc h2')) && (await page.inputValue('[data-calc="mq"]')) === '72,9');
     await apriImpostazioni(page);
     const bl = await page.textContent('#main [data-view="listino"]').catch(() => '');
-    check('impostazioni: c\'è il listino con il numero di voci', /listino · \d+ voc/i.test(bl), bl);
+    check('impostazioni: c\'è il listino con il numero di voci', /listino prezzi[\s\S]*\d+ voc/i.test(bl), bl);
     await page.click('#main [data-view="listino"]'); await page.waitForSelector('#lq');
     check('listino: si apre dalle impostazioni', await page.isVisible('h1:has-text("Listino")'));
     await page.click('#main .head [data-view="impostazioni"]');
@@ -712,6 +712,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const backup = async () => {
       if (await page.isVisible('.ed-top [data-act="back"]').catch(() => false)) { await page.click('.ed-top [data-act="back"]'); await page.waitForTimeout(700); }
       await apriImpostazioni(page).catch(() => {});
+      await page.click('[data-imp="dati"]').catch(() => {});
       await page.waitForSelector('[data-act="backup"]:visible').catch(() => {});
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.locator('[data-act="backup"]:visible').first().click()]).catch(() => [null]);
       if (!dl) return null;
@@ -893,6 +894,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await apriImpostazioni(page);
+    await page.click('[data-imp="firma"]');
     await page.click('[data-act="fiDisegna"]').catch(() => {});
     await page.waitForSelector('#fi-pad', { timeout: 3000 }).catch(() => {});
     check('firma impresa: il riquadro dice «Firma dell\'impresa»', /impresa/i.test(await page.textContent('#fi-t').catch(() => '')));
@@ -1074,6 +1076,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     page.setDefaultTimeout(5000);
     await page.waitForSelector('[data-open]');
     await apriImpostazioni(page);
+    await page.click('[data-imp="dati"]');
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.locator('[data-act="backup"]:visible').first().click()]).catch(() => [null]);
     const bk = dl ? JSON.parse(fs.readFileSync(await dl.path(), 'utf8')) : null;
     check('copia di sicurezza: contiene rilievi e modelli', !!bk && (bk.misure || []).length === 1 && (bk.modelli || []).length === 1, bk && Object.keys(bk).join());
@@ -1386,6 +1389,29 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.click('#main .head .gear').catch(() => {});
     await page.waitForTimeout(200);
     check('impostazioni: si aprono', /Impostazioni/.test(await page.textContent('#main h1').catch(() => '')));
+    // Ordinate come sull'iPhone: account in cima, poi gruppi di righe; i moduli stanno nelle sottopagine
+    const gruppi = await page.$$eval('#main .set-gr > h2', h => h.map(x => x.textContent.trim().toLowerCase()).join(','));
+    check('impostazioni: gruppi Preventivi, Impresa, Archivio, App', gruppi === 'preventivi,impresa,archivio,app', gruppi);
+    check('impostazioni: account con Esci in cima', await page.isVisible('#main .set-acc [data-act="logout"]') && (await page.textContent('#main .set-acc')).includes('dail@outlook.it'));
+    check('impostazioni: nella pagina principale nessun campo da compilare', (await page.$$('#main .settings input:not([type=file]), #main .settings textarea')).length === 0);
+    const alte = await page.$$eval('#main .set-row', r => r.map(x => Math.round(x.getBoundingClientRect().height)));
+    check('impostazioni: righe comode da toccare (almeno 44 punti)', alte.length >= 7 && alte.every(h => h >= 44), JSON.stringify(alte));
+    await page.click('[data-imp="impresa"]');
+    check('impostazioni: «Dati dell\'impresa» si apre nella sua pagina', (await page.textContent('#main h1')).includes('Dati dell') && await page.isVisible('#s-ragione'));
+    await page.fill('#s-telefono', '+39 333 000 1111');
+    await page.waitForTimeout(800);
+    await page.click('#main .torna[data-act="impTorna"]');
+    check('impostazioni: «‹ Impostazioni» torna all\'elenco', (await page.textContent('#main h1')).trim() === 'Impostazioni' && await page.isVisible('[data-imp="impresa"]'));
+    await page.click('[data-imp="preventivi"]');
+    check('impostazioni: «Preventivi nuovi» con IVA e testi', await page.isVisible('#s-iva') && await page.isVisible('#s-tempi') && await page.isVisible('#s-messaggio'));
+    await page.goBack(); await page.waitForTimeout(300);
+    check('impostazioni: il gesto Indietro torna all\'elenco, senza uscire dall\'app', (await page.textContent('#main h1')).trim() === 'Impostazioni');
+    await page.click('[data-imp="firma"]');
+    await page.click('#bottomnav [data-view="clienti"]'); await page.waitForTimeout(150);
+    await page.click('#bottomnav [data-view="lista"]'); await page.click('#main .head .gear'); await page.waitForTimeout(150);
+    check('impostazioni: riaprendole si parte dall\'elenco', (await page.textContent('#main h1')).trim() === 'Impostazioni');
+    await page.click('[data-imp="impresa"]');
+    check('impostazioni: il telefono scritto è stato salvato', (await page.inputValue('#s-telefono')) === '+39 333 000 1111');
     check('impostazioni: nessun errore', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -1493,6 +1519,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     await o.page.waitForSelector('[data-open]');
     await apriImpostazioni(o.page);
     check('titolare: vede «Persone autorizzate»', await o.page.isVisible('text=Persone autorizzate'));
+    await o.page.click('[data-imp="persone"]');
     await o.page.fill('#pa-email', 'Figlio@Example.com');
     await o.page.click('[data-act="paAdd"]');
     check('titolare: email aggiunta in minuscolo', await o.page.isVisible('text=figlio@example.com'));

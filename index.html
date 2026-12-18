@@ -70,6 +70,8 @@ img { max-width: 100%; }
 .auth-card p { margin: 0; color: var(--ink-soft); text-align: center; }
 .auth-card .sep { display: flex; align-items: center; gap: 12px; color: var(--stone); font-size: .765rem; }
 .auth-card .sep::before, .auth-card .sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-card .note { margin: 0; flex-direction: column; align-items: stretch; text-align: left; }
+.auth-card .note .btn { align-self: center; }
 .auth-card .links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .link { background: none; border: 0; padding: 10px 0; color: var(--blue); font-weight: 600; cursor: pointer; min-height: 44px; }
 .l-seg { width: 100%; margin: 4px 0 2px; }
@@ -582,6 +584,35 @@ select.in { appearance: none; -webkit-appearance: none; background-image: linear
 .cl .s { color: var(--stone); font-size: .882rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 719px) { .li { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 16px; } .li .u { display: none; } .cl .s { grid-column: 1; grid-row: 2; } }
 .settings section + section { margin-top: 14px; }
+/* Impostazioni: elenco a gruppi come sull'iPhone; su schermo largo resta una colonna leggibile */
+:root { --tile-blu: #2E4A6B; --tile-verde: #2F8F5B; --tile-arancio: #D9822B; --tile-grigio: #7C7C82; --tile-viola: #6E56CF; }
+.settings { max-width: 720px; }
+@media (min-width: 900px) { .settings { margin: 0 auto; } #main > .head:has(+ .settings) { max-width: 720px; margin-left: auto; margin-right: auto; } }
+.settings section.set-gr { margin-top: 26px; }
+.set-gr > h2 { font-family: var(--body); font-size: .765rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--stone); margin: 0 0 7px 16px; }
+.set-list { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--r); overflow: hidden; }
+.set-list li + li .set-row::before { content: ""; position: absolute; top: 0; left: 58px; right: 0; border-top: 1px solid var(--line-soft); }
+.set-row { position: relative; display: flex; align-items: center; gap: 13px; width: 100%; min-height: 60px; padding: 9px 12px 9px 14px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.set-row:active { background: var(--paper-alt); }
+@media (hover: hover) { .set-row:hover { background: var(--paper); } }
+.set-row:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.set-ic { flex: none; width: 31px; height: 31px; border-radius: 8px; display: grid; place-items: center; color: #fff; }
+.set-ic svg { width: 18px; height: 18px; }
+.c-blu { background: var(--tile-blu); } .c-verde { background: var(--tile-verde); } .c-arancio { background: var(--tile-arancio); } .c-grigio { background: var(--tile-grigio); } .c-viola { background: var(--tile-viola); }
+.set-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.set-t b { font-weight: 600; }
+.set-t small { color: var(--stone); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-v { flex: none; color: var(--stone); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.set-ch { flex: none; display: grid; color: var(--line); margin-right: -4px; }
+.set-ch svg { width: 18px; height: 18px; }
+.set-acc { display: flex; align-items: center; gap: 14px; }
+.set-av { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: var(--on-blue); font-family: var(--display); font-weight: 700; font-size: 1.3rem; }
+.set-acc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.set-acc-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-acc-t small { color: var(--stone); font-size: .8rem; }
+.set-ver { text-align: center; color: var(--stone); font-size: .765rem; margin: 26px 0 4px; }
+.set-nota { color: var(--stone); font-size: .882rem; margin: -6px 0 14px; }
+.span-all { grid-column: 1 / -1; }
 .people { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--line-soft); border-radius: 10px; }
 .people li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 4px 14px; min-height: 52px; }
 .people li + li { border-top: 1px solid var(--line-soft); }
