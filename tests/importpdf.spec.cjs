@@ -90,6 +90,23 @@ function serve() {
   await page.click('#bottomnav [data-view="lista"]');
   await page.click('[data-open]:has-text("Bar Esempio")');
   check('riaperto: descrizione completa e totale', (await page.inputValue('#sezioni textarea')).includes('forniti dal Cliente.') && (await page.textContent('#t-tot')).includes('€ 4.700,30'));
+
+  // Un PDF fatto dall'app stessa (8 sezioni su 3 pagine) torna uguale: sezioni, cliente, cantiere, sconto, condizioni
+  await page.click('.ed-top [data-act="back"]');
+  await apriImpostazioni(page);
+  await page.setInputFiles('#pdf-file', [path.join(PROVE, 'app-sezioni.pdf')]).catch(e => errors.push(e.message));
+  await page.waitForSelector('#ri', { timeout: 30000 }).catch(() => {});
+  check('app: otto sezioni con il loro titolo', (await page.$$eval('#ri .ri-sez-t', els => els.map(e => e.value)).catch(() => [])).join('|') === 'Demolizioni e rimozioni|Impianto idraulico|Impianto elettrico|Massetti e pavimenti|Bagno|Cartongesso|Tinteggiatura|Smaltimento e pulizia');
+  check('app: 23 voci, totale controllato ✓', (await page.$$('#ri .ri-voce')).length === 23 && await page.isVisible('#ri-tot.ok'), await page.textContent('#ri-tot').catch(() => ''));
+  check('app: nessun avviso', !(await page.isVisible('#ri-avvisi')));
+  await page.click('#ri-salva');
+  await page.waitForSelector('#ri', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await page.click('#bottomnav [data-view="lista"]');
+  await page.click('[data-open]:has-text("Mario Rossi"):has-text("€ 27.764,19")').catch(e => errors.push('riapri app: ' + e.message));
+  check('app riaperto: otto sezioni nell\'editor', (await page.$$('#sezioni .sez')).length === 8);
+  check('app riaperto: cliente completo e cantiere', (await page.inputValue('#f-ccf').catch(() => '')) === 'RSSMRA70A01H294X' && (await page.inputValue('#f-cmail').catch(() => '')) === 'mario@example.com' && (await page.inputValue('#f-cant').catch(() => '')) === 'Via del cantiere 5, Riccione (RN)');
+  check('app riaperto: sconto, tempi, pagamento e note', (await page.inputValue('#f-sc').catch(() => '')) === '5' && (await page.inputValue('#f-tempi').catch(() => '')).startsWith('Circa 8 settimane') && (await page.inputValue('#f-pag').catch(() => '')).startsWith('30% alla firma') && (await page.inputValue('#f-note').catch(() => '')).startsWith('Sono esclusi'));
+  check('app riaperto: totale uguale al PDF', (await page.textContent('#t-tot')).includes('€ 27.764,19'));
   check('nessun errore', errors.length === 0, errors.join(' | '));
   await browser.close(); srv.close();
   console.log(failures ? `\n${failures} controlli falliti` : '\nTutti i controlli superati');

@@ -1,0 +1,42 @@
+{
+ "anno": 2026,
+ "data": "2026-02-12",
+ "stato": "bozza",
+ "esempio": false,
+ "cantiere": "",
+ "validita": 30,
+ "tempi": "",
+ "pagamento": "",
+ "note": "",
+ "iva": 10,
+ "dettaglio": "voci",
+ "sconto": {
+  "tipo": "%",
+  "valore": ""
+ },
+ "id": "app-una-voce",
+ "numero": 7,
+ "oggetto": "Lavori di ristrutturazione del bagno",
+ "cliente": {
+  "nome": "Cliente di prova",
+  "indirizzo": "",
+  "cfpiva": "",
+  "telefono": "",
+  "email": ""
+ },
+ "sezioni": [
+  {
+   "id": "s1",
+   "titolo": "Ristrutturazione bagno",
+   "voci": [
+    {
+     "id": "v1",
+     "desc": "Ristrutturazione bagno comprensiva di demolizione e smaltimento dei materiali di risulta, realizzazione parete in cartongesso, rifacimento massetto, assistenza a idraulico, elettricista e plastichino, posa pavimento e finiture finali.\nI materiali necessari (pavimenti, collanti, stucchi, ecc.) saranno forniti dal Cliente.",
+     "um": "a corpo",
+     "qta": "",
+     "prezzo": "4273"
+    }
+   ]
+  }
+ ]
+}

@@ -63,9 +63,151 @@ function quantita(t) {
 const comeTesto = n => (isFinite(n) ? String(round2(n)).replace('.', ',') : '');
 const maiuscola = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
+/* ---------- PDF fatti da questa app ---------- */
+// Le etichette maiuscole sono stampate con spazio tra le lettere («C L I E N T E»): si confrontano senza spazi.
+const piatto = t => String(t || '').replace(/\s+/g, '').toUpperCase();
+const ETICHETTE = { TEMPIDIESECUZIONE: 'tempi', 'MODALITÀDIPAGAMENTO': 'pagamento', NOTEEDESCLUSIONI: 'note' };
+const FIRME = /^PER(ACCETTAZIONE|L['’]IMPRESA)$/;
+/** Unisce le righe di un testo andato a capo: a capo vero dopo un punto seguito da maiuscola o elenco, altrimenti spazio. */
+const unisci = linee => linee.reduce((t, l) => (!t ? l : t + (/[.:;!?]$/.test(t) && /^[A-ZÀ-Ý•\-–*]/.test(l) ? '\n' : ' ') + l), '');
+
+/** È un preventivo stampato da questa app? (etichetta CLIENTE, intestazione DESCRIZIONE/QUANTITÀ, «Pagina N di M») */
+export function eDellApp(righe) {
+  const segs = (righe || []).flatMap(r => r.segs);
+  return segs.some(s => piatto(s.text) === 'CLIENTE') && segs.some(s => /^Pagina \d+ di \d+$/.test(s.text)) &&
+    righe.some(r => r.segs.some(s => piatto(s.text) === 'DESCRIZIONE') && r.segs.some(s => piatto(s.text) === 'QUANTITÀ'));
+}
+
+function leggiDellApp(righeTutte) {
+  const avvisi = [];
+  // via intestazione e piè di pagina ripetuti
+  const righe = righeTutte.filter(r => !r.segs.some(s => /^Pagina \d+ di \d+$/.test(s.text)) &&
+    !(r.y >= 10000 && r.y % 10000 < 70 && r.segs.length === 1 && /Preventivo /.test(r.segs[0].text)));
+  const p = {
+    cliente: { nome: '', indirizzo: '', cfpiva: '', telefono: '', email: '' }, cantiere: '', oggetto: '', data: '',
+    sezioni: [], sconto: { tipo: '%', valore: '' }, iva: 10, dettaglio: 'voci', tempi: '', pagamento: '', note: ''
+  };
+  const intest = r => r.segs.some(s => piatto(s.text) === 'DESCRIZIONE');
+  const hc = righe.findIndex(r => r.segs.some(s => piatto(s.text) === 'CLIENTE'));
+  const h1 = righe.findIndex(intest);
+  const titoloSez = i => { const r = righe[i]; return r && r.segs.length === 1 && /^\d+\s+\S/.test(r.segs[0].text) && righe[i + 1] && intest(righe[i + 1]); };
+  const fineTesta = titoloSez(h1 - 1) ? h1 - 1 : h1;
+
+  // Testa: a sinistra titolo, oggetto e data; a destra cliente e luogo dei lavori
+  const lab = righe[hc].segs.find(s => piatto(s.text) === 'CLIENTE');
+  const sx = [], dx = [];
+  for (let i = hc; i < fineTesta; i++) for (const s of righe[i].segs) (s.x < lab.x - 10 ? sx : dx).push(s);
+  const iData = sx.findIndex(s => /^Data:/.test(s.text));
+  const md = iData >= 0 && sx[iData].text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (md) p.data = `${md[3]}-${md[2].padStart(2, '0')}-${md[1].padStart(2, '0')}`; else avvisi.push('Data non trovata: inseriscila.');
+  const ogg = sx.slice(1, iData >= 0 ? iData : undefined).map(s => s.text).join(' ').trim();
+  p.oggetto = ogg === 'Preventivo' ? '' : ogg;
+  const iLuogo = dx.findIndex(s => piatto(s.text) === 'LUOGODEILAVORI');
+  const cli = dx.slice(1, iLuogo >= 0 ? iLuogo : undefined).map(s => s.text);
+  if (iLuogo >= 0) p.cantiere = dx.slice(iLuogo + 1).map(s => s.text).join(' ');
+  if (cli.length && cli[0] !== '—') p.cliente.nome = cli[0];
+  for (const l of cli.slice(1)) {
+    if (/^C\.F\. \/ P\.IVA /.test(l)) p.cliente.cfpiva = l.replace(/^C\.F\. \/ P\.IVA /, '');
+    else if (/@/.test(l) || / · /.test(l) || /^\+?[\d\s/.-]{6,}$/.test(l)) {
+      for (const x of l.split(' · ').map(t => t.trim()).filter(Boolean)) { if (/@/.test(x)) p.cliente.email = x; else p.cliente.telefono = x; }
+    } else p.cliente.indirizzo = p.cliente.indirizzo ? p.cliente.indirizzo + ', ' + l : l;
+  }
+  if (!p.cliente.nome) avvisi.push('Cliente non trovato: inseriscilo.');
+
+  // Dove finiscono le voci: la riga «Imponibile» dei totali (con «Totale lavori» e «Sconto» sopra, se ci sono)
+  let ti = righe.findIndex((r, i) => i > h1 && /^Imponibile$/.test(r.segs[0].text));
+  if (ti < 0) ti = righe.findIndex((r, i) => i > h1 && /^TOTALE$/.test(r.segs[0].text));
+  if (ti < 0) ti = righe.length;
+  const totX = ti < righe.length ? righe[ti].segs[0].x : 0;
+  const primaTot = righe.findIndex((r, i) => i > h1 && i < ti && r.segs.some(s => Math.abs(s.x - totX) < 3 && /^(Totale lavori|Sconto)\b/.test(s.text)));
+  if (primaTot > 0) ti = primaTot;
+
+  // Voci, sezione per sezione
+  let cols = null, sez = null, voce = null, nSez = null, nv = 0, conPrezzi = false, subtot = false;
+  const colonna = s => {
+    if (s.x < (cols.n || cols.desc).x - 3) return null; // fuori dalla tabella (la nota accanto ai totali)
+    if (cols.n && s.x2 <= cols.desc.x - 3) return 'n';
+    if (Math.abs(s.x - cols.desc.x) < 3) return 'desc';
+    let best = null, d = Infinity;
+    for (const k of ['qta', 'prezzo', 'imp']) {
+      const c = cols[k]; if (!c) continue;
+      const dd = k === 'qta' ? Math.abs((s.x + s.x2) / 2 - c.cx) : Math.abs(s.x2 - c.x2);
+      if (dd < d) { d = dd; best = k; }
+    }
+    return best;
+  };
+  const chiudi = () => {
+    if (!voce) return;
+    const qt = voce.qta.join(' '), prTxt = voce.prezzo.join(' '), imp = soldi(voce.imp.join(' '));
+    let qta = '', um = '', prezzo = soldi(prTxt);
+    if (/^da conteggiare$/i.test(qt)) { qta = 'da conteggiare'; const u = prTxt.match(/\/\s*(\S+)\s*$/); um = u ? u[1] : ''; }
+    else if (/^a corpo$/i.test(qt)) { um = 'a corpo'; qta = isFinite(prezzo) ? '1' : ''; }
+    else { const m = qt.match(/^([\d.,]+)\s*(.*)$/); if (m) { qta = m[1].replace(/\./g, ''); um = m[2].trim(); } }
+    if (!isFinite(prezzo) && isFinite(imp)) prezzo = imp; // senza quantità la cifra è solo nell'importo
+    const desc = unisci(voce.linee);
+    if (desc) sez.voci.push({ id: 'v' + (++nv), desc, um, qta, prezzo: comeTesto(prezzo) });
+    voce = null;
+  };
+  const nuovaSez = titolo => { chiudi(); sez = { id: 's' + (p.sezioni.length + 1), titolo, voci: [] }; p.sezioni.push(sez); };
+  for (let i = fineTesta; i < ti; i++) {
+    const r = righe[i];
+    if (titoloSez(i)) {
+      const [, n, t] = r.segs[0].text.match(/^(\d+)\s+(.+)$/);
+      if (n !== nSez) { nSez = n; nuovaSez(t.trim()); }
+      continue;
+    }
+    if (intest(r)) {
+      const k = { 'N.': 'n', DESCRIZIONE: 'desc', 'QUANTITÀ': 'qta', PREZZO: 'prezzo', IMPORTO: 'imp' };
+      cols = {};
+      for (const s of r.segs) { const c = k[piatto(s.text)]; if (c) cols[c] = { x: s.x, x2: s.x2, cx: s.cx }; }
+      conPrezzi = !!cols.prezzo;
+      if (!sez) nuovaSez('');
+      continue;
+    }
+    if (!cols) continue;
+    if (/^Totale\s/.test(r.segs[0].text) && r.segs[0].x > cols.desc.x + 100) { subtot = true; continue; }
+    const per = { n: [], desc: [], qta: [], prezzo: [], imp: [] };
+    for (const s of r.segs) { const c = colonna(s); if (c) per[c].push(s.text); }
+    const inizio = cols.n ? per.n.length > 0 : (per.qta.length || per.prezzo.length || per.imp.length || !voce);
+    if (inizio) { chiudi(); voce = { linee: [], qta: [], prezzo: [], imp: [] }; }
+    for (const k of ['qta', 'prezzo', 'imp']) voce[k].push(...per[k]);
+    if (per.desc.length) voce.linee.push(per.desc.join(' '));
+  }
+  chiudi();
+  if (p.sezioni.length === 1) p.sezioni[0].titolo = '';
+  if (!p.sezioni.length) p.sezioni.push({ id: 's1', titolo: '', voci: [] });
+  if (!conPrezzi) {
+    p.dettaglio = subtot ? 'sezioni' : 'totale';
+    avvisi.push('Questo PDF non mostra i prezzi delle singole voci: inseriscili tu.');
+  }
+
+  // Totali e condizioni
+  let totale = NaN, campo = null;
+  const linee = { tempi: [], pagamento: [], note: [] };
+  for (let i = ti; i < righe.length; i++) {
+    const r = righe[i], t0 = r.segs[0].text, cifra = soldi(r.segs.slice(1).map(s => s.text).join(' '));
+    const et = piatto(t0);
+    if (FIRME.test(et)) break;
+    if (ETICHETTE[et]) { campo = ETICHETTE[et]; continue; }
+    if (campo) { if (!/^Coordinate bancarie \(IBAN\)/.test(t0)) linee[campo].push(r.segs.map(s => s.text).join(' ')); continue; }
+    for (const s of r.segs) {
+      const sc = s.text.match(/^Sconto(?:\s+([\d.,]+)%)?$/);
+      if (sc) p.sconto = sc[1] ? { tipo: '%', valore: sc[1] } : { tipo: '€', valore: comeTesto(cifra) };
+      const iv = s.text.match(/^IVA(?:\s+([\d,]+)%)?$/);
+      if (iv) p.iva = iv[1] ? num(iv[1]) : 0;
+      if (s.text === 'TOTALE') totale = cifra;
+    }
+  }
+  for (const k of Object.keys(linee)) p[k] = unisci(linee[k]);
+  if (conPrezzi && isFinite(totale) && Math.abs(calc(p).totale - totale) > 0.02) avvisi.push(`Il totale scritto sul PDF (${fmtEur(totale)}) non torna con i conti (${fmtEur(calc(p).totale)}): controlla.`);
+  if (!isFinite(totale)) avvisi.push('Totale non trovato: controlla gli importi.');
+  return { preventivo: p, avvisi, totaleLetto: isFinite(totale) ? totale : NaN, dellApp: true };
+}
+
 export function leggiPreventivo(righe) {
   const avvisi = [];
   if (!righe || !righe.length) return { errore: 'senza-testo', avvisi };
+  if (eDellApp(righe)) return leggiDellApp(righe);
   const testo = r => r.segs.map(s => s.text).join(' ');
   const p = {
     cliente: { nome: '', indirizzo: '', cfpiva: '', telefono: '', email: '' }, cantiere: '', oggetto: '', data: '',

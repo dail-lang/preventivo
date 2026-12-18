@@ -70,3 +70,54 @@ test('PDF senza testo (scansione): errore chiaro', async () => {
   const r = await leggi('scansione');
   assert.equal(r.errore, 'senza-testo');
 });
+
+/* ---------- PDF fatti dall'app stessa: si reimportano uguali ---------- */
+const sorgente = nome => JSON.parse(readFileSync(new URL(`./pdf-prova/${nome}.json`, import.meta.url), 'utf8'));
+const n2 = x => (String(x ?? '').trim() === '' ? '' : Number(String(x).replace(/\./g, '').replace(',', '.')));
+const voceUguale = v => [v.desc, /^da conteggiare$/i.test(v.qta) ? 'dc' : v.um === 'a corpo' && n2(v.qta) === '' ? 1 : n2(v.qta), v.um, n2(v.prezzo)];
+const confronta = (r, src, { prezzi = true } = {}) => {
+  const p = r.preventivo;
+  assert.equal(p.oggetto, src.oggetto);
+  assert.equal(p.data, src.data);
+  for (const k of ['nome', 'indirizzo', 'cfpiva', 'telefono', 'email']) assert.equal(p.cliente[k], src.cliente[k] || '', 'cliente.' + k);
+  assert.equal(p.cantiere, src.cantiere || '');
+  assert.equal(p.iva, src.iva);
+  for (const k of ['tempi', 'pagamento', 'note']) assert.equal(p[k], src[k] || '', k);
+  const sez = src.sezioni.filter(s => s.voci.length);
+  assert.deepEqual(p.sezioni.map(s => s.titolo), sez.length > 1 ? sez.map(s => s.titolo) : ['']);
+  const atteso = sez.flatMap(s => s.voci).map(v => { const a = voceUguale(v); if (!prezzi) a[3] = ''; return a; });
+  assert.deepEqual(p.sezioni.flatMap(s => s.voci).map(voceUguale), atteso);
+};
+
+test('PDF dell\'app con più sezioni su tre pagine: sezioni, voci, cliente, cantiere, sconto e condizioni', async () => {
+  const r = await leggi('app-sezioni');
+  const src = sorgente('app-sezioni');
+  confronta(r, src);
+  assert.deepEqual(r.preventivo.sconto, { tipo: '%', valore: '5' });
+  assert.equal(r.totaleLetto, calc(src).totale);
+  assert.equal(calc(r.preventivo).totale, calc(src).totale);
+  assert.deepEqual(r.avvisi, []);
+});
+
+test('PDF dell\'app con una sezione: voce a corpo senza quantità, migliaia, sconto in euro, IVA 22%', async () => {
+  const r = await leggi('app-una-sezione');
+  const src = sorgente('app-una-sezione');
+  confronta(r, src);
+  assert.deepEqual(r.preventivo.sconto, { tipo: '€', valore: '100' });
+  assert.equal(calc(r.preventivo).totale, calc(src).totale);
+  assert.deepEqual(r.avvisi, []);
+});
+
+test('PDF dell\'app con una voce sola: il nome «Cliente di prova» resta intero, la descrizione va a capo dove andava', async () => {
+  const r = await leggi('app-una-voce');
+  confronta(r, sorgente('app-una-voce'));
+  assert.equal(calc(r.preventivo).totale, 4700.3);
+  assert.deepEqual(r.avvisi, []);
+});
+
+test('PDF dell\'app con «solo il totale»: voci e quantità sì, prezzi no, con un avviso', async () => {
+  const r = await leggi('app-solo-totale');
+  confronta(r, sorgente('app-solo-totale'), { prezzi: false });
+  assert.equal(r.preventivo.dettaglio, 'totale');
+  assert.ok(r.avvisi.some(a => /prezzi/i.test(a)), r.avvisi.join(' | '));
+});

@@ -2247,7 +2247,7 @@ function rivedi(item, i, n, esito) {
       return;
     }
     const p = item.preventivo;
-    const umOpt = v => opt(UM.map(u => [u, u]), v);
+    const umOpt = v => opt((UM.includes(v) || !v ? UM : [...UM, v]).map(u => [u, u]), v);
     const ivaList = IVA.some(([v]) => Number(v) === Number(p.iva)) ? IVA : [...IVA, [p.iva, p.iva + '%']];
     const voceHtml = (v, k) => `<div class="ri-voce" data-k="${k}">
       <div class="rd"><textarea class="in" data-k="desc" aria-label="Descrizione voce ${k + 1}">${esc(v.desc)}</textarea></div>
@@ -2266,7 +2266,7 @@ function rivedi(item, i, n, esito) {
           <label class="field"><span>Stato</span><select class="in" id="ri-stato">${opt(STATI, 'inviato')}</select></label>
           <label class="field"><span>IVA</span><select class="in" id="ri-iva">${opt(ivaList, p.iva)}</select></label>
         </div>
-        <div id="ri-voci">${p.sezioni[0].voci.map(voceHtml).join('')}</div>
+        <div id="ri-voci">${(p.sezioni.length ? p.sezioni : [{ titolo: '', voci: [] }]).map(s => `<div class="ri-sez">${p.sezioni.length > 1 ? `<input class="in ri-sez-t" value="${esc(s.titolo)}" aria-label="Titolo della sezione" placeholder="Titolo della sezione">` : ''}<div class="ri-sez-v">${s.voci.map(voceHtml).join('')}</div></div>`).join('')}</div>
         <button class="btn" type="button" id="ri-add" style="align-self:flex-start">${IC.plus} Voce</button>
         <div class="ri-tot" id="ri-tot"></div>
         <label class="check"><input type="checkbox" id="ri-listino" checked> Aggiungi le voci al listino prezzi</label>
@@ -2274,8 +2274,9 @@ function rivedi(item, i, n, esito) {
       </div>
       <div class="sheet-f"><button class="btn left" type="button" id="ri-salta">Salta</button><button class="btn primary" type="button" id="ri-salva">${ultimo ? 'Salva e chiudi' : 'Salva e avanti'}</button></div>
     </div>`, () => resolve());
-    const leggiVoci = () => $$('#ri-voci .ri-voce').map((el, k) => ({ id: 'v' + (k + 1), desc: $('[data-k="desc"]', el).value.trim(), qta: $('[data-k="qta"]', el).value.trim(), um: $('[data-k="um"]', el).value, prezzo: $('[data-k="prezzo"]', el).value.trim() }));
-    const corrente = () => ({ ...p, iva: Number($('#ri-iva').value), sezioni: [{ id: uid(), titolo: '', voci: leggiVoci() }] });
+    const voceDa = (el, k) => ({ id: 'v' + (k + 1), desc: $('[data-k="desc"]', el).value.trim(), qta: $('[data-k="qta"]', el).value.trim(), um: $('[data-k="um"]', el).value, prezzo: $('[data-k="prezzo"]', el).value.trim() });
+    const leggiSezioni = () => $$('#ri-voci .ri-sez').map(el => ({ id: uid(), titolo: ($('.ri-sez-t', el)?.value || '').trim(), voci: $$('.ri-voce', el).map(voceDa) }));
+    const corrente = () => ({ ...p, iva: Number($('#ri-iva').value), sezioni: leggiSezioni() });
     const aggiorna = () => {
       const tot = calc(corrente()).totale; const el = $('#ri-tot'); if (!el) return;
       const letto = item.totaleLetto;
@@ -2287,12 +2288,14 @@ function rivedi(item, i, n, esito) {
     aggiorna();
     $('#ri').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') autoGrow(e.target); aggiorna(); });
     $('#ri-voci').addEventListener('click', e => { const b = e.target.closest('[data-rdel]'); if (b) { b.closest('.ri-voce').remove(); aggiorna(); } });
-    $('#ri-add').onclick = () => { $('#ri-voci').insertAdjacentHTML('beforeend', voceHtml({ desc: '', qta: '', um: 'mq', prezzo: '' }, $$('#ri-voci .ri-voce').length)); aggiorna(); };
+    $('#ri-add').onclick = () => { $$('#ri-voci .ri-sez-v').pop().insertAdjacentHTML('beforeend', voceHtml({ desc: '', qta: '', um: 'mq', prezzo: '' }, $$('#ri-voci .ri-voce').length)); aggiorna(); };
     $('#ri-salta').onclick = () => { esito.saltati++; closeModal(false); };
     $('#ri-salva').onclick = () => {
       const nome = $('#ri-nome').value.trim();
       const data = $('#ri-data').value || today();
-      const voci = leggiVoci().filter(v => v.desc || v.prezzo);
+      const tiene = v => v.desc || v.prezzo;
+      const sezioni = leggiSezioni().map(sz => ({ ...sz, voci: sz.voci.filter(tiene).map(v => ({ ...v, id: uid() })) })).filter(sz => sz.voci.length);
+      const voci = sezioni.flatMap(sz => sz.voci.map(v => ({ ...v, sezione: sz.titolo })));
       if (!nome) { toast('Scrivi il nome del cliente'); $('#ri-nome').focus(); return; }
       if (!voci.length) { toast('Serve almeno una voce'); return; }
       const anno = Number(data.slice(0, 4)) || new Date().getFullYear();
@@ -2300,7 +2303,7 @@ function rivedi(item, i, n, esito) {
         ...p, id: uid(), anno, numero: nextNumero(S.preventivi.concat(esito.nuovi || []), anno), data, esempio: false,
         stato: $('#ri-stato').value, iva: Number($('#ri-iva').value), oggetto: $('#ri-ogg').value.trim(),
         cliente: { ...p.cliente, nome, indirizzo: $('#ri-ind').value.trim() },
-        sezioni: [{ id: uid(), titolo: '', voci: voci.map(v => ({ ...v, id: uid() })) }],
+        sezioni: sezioni.length === 1 ? [{ ...sezioni[0], titolo: '' }] : sezioni,
         creato: new Date().toISOString(), modificato: new Date().toISOString(), importatoDa: item.nome
       };
       np.totale = calc(np).totale;
@@ -2314,7 +2317,7 @@ function rivedi(item, i, n, esito) {
           const ex = S.listino.find(x => (x.desc || '').trim().toLowerCase() === key);
           if (ex && ex.dataPrezzo && ex.dataPrezzo > data) continue;
           const { id: lid, ...rest } = ex || {};
-          write('listino', ex ? ex.id : uid(), { ...rest, desc: v.desc, um: v.um, prezzo: round2(pr), categoria: (ex && ex.categoria) || categoriaDa(v.desc), dataPrezzo: data, indicativo: false });
+          write('listino', ex ? ex.id : uid(), { ...rest, desc: v.desc, um: v.um, prezzo: round2(pr), categoria: (ex && ex.categoria) || categoriaDa(v.desc, v.sezione), dataPrezzo: data, indicativo: false });
           if (!ex) esito.voci++;
         }
       }

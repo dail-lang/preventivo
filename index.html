@@ -664,6 +664,8 @@ body.in-editor .toast { bottom: calc(96px + var(--safe-b)); }
 .ri-voce { display: grid; grid-template-columns: minmax(0, 1fr) 90px 110px 120px 44px; gap: 8px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line-soft); }
 .ri-voce textarea { min-height: 70px; }
 @media (max-width: 719px) { .ri-voce { grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; } .ri-voce .rd { grid-column: 1 / -1; } }
+.ri-sez + .ri-sez { margin-top: 14px; }
+.ri-sez-t { font-weight: 650; margin-bottom: 2px; }
 .ri-tot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; font-weight: 600; }
 .ri-tot.ok { background: var(--ok-tint); color: var(--ok); } .ri-tot.bad { background: var(--bad-tint); color: var(--bad); }
 .ri-avvisi { margin: 0; padding-left: 18px; color: var(--bad); font-size: .882rem; display: flex; flex-direction: column; gap: 4px; }
